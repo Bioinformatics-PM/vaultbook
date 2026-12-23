@@ -178,12 +178,7 @@ impl<'a> Renderer<'a> {
             Tag::Heading { level, .. } => self.heading(level),
             Tag::BlockQuote(_) => self.quote(),
             Tag::CodeBlock(kind) => self.code(&kind),
-            Tag::Paragraph if self.image_is_alone() => {
-                if let Some(Event::Start(Tag::Image { dest_url, .. })) = self.next() {
-                    self.image(&dest_url, true);
-                }
-                self.next();
-            }
+            Tag::Paragraph if self.image_is_alone() => self.figure(),
             Tag::Paragraph => self.push("<p>"),
             Tag::List(None) => self.push("<ul>"),
             Tag::List(Some(1)) => self.push("<ol>"),
@@ -532,7 +527,12 @@ impl<'a> Renderer<'a> {
 
     fn callout_body(&mut self, callout: &Callout) {
         if callout.more {
-            self.push("<p>");
+            // The text follows the title without a blank line: its paragraph is already open.
+            if self.image_is_alone() {
+                self.figure();
+            } else {
+                self.push("<p>");
+            }
         }
         self.blocks(Some(TagEnd::BlockQuote(None)));
     }
@@ -598,7 +598,15 @@ impl<'a> Renderer<'a> {
         text
     }
 
-    /// Whether the paragraph that starts here holds an image and nothing else.
+    /// A paragraph that is only an image.
+    fn figure(&mut self) {
+        if let Some(Event::Start(Tag::Image { dest_url, .. })) = self.next() {
+            self.image(&dest_url, true);
+        }
+        self.next();
+    }
+
+    /// Whether the rest of the paragraph is an image and nothing else.
     fn image_is_alone(&self) -> bool {
         let rest = &self.events[self.at..];
         matches!(rest.first(), Some(Event::Start(Tag::Image { .. })))
@@ -894,6 +902,13 @@ mod tests {
         assert!(p.html.contains("<b>Output</b>"));
         let code: Vec<_> = p.pieces.iter().filter(|p| p.kind == Kind::Code).map(|p| p.title.as_str()).collect();
         assert_eq!(code, ["def f()"]);
+    }
+
+    #[test]
+    fn an_image_under_a_box_title_is_a_figure() {
+        let p = page("> [!example] Title\n> ![[plot.svg]]\n> 1. First\n\n> [!tip] Other\n> ![[plot.svg]] and text\n");
+        assert!(p.html.contains("<h4>Title</h4><span class=\"missing\">Missing image: plot</span><ol>"), "{}", p.html);
+        assert!(p.html.contains("<h4>Other</h4><p><span class=\"missing\">"), "{}", p.html);
     }
 
     #[test]
