@@ -230,7 +230,8 @@ impl<'a> Renderer<'a> {
     fn inline(&mut self, event: Event<'a>) {
         match event {
             Event::Text(text) => {
-                escape(&mut self.out, &text);
+                // A percent sign stays on the line of its number.
+                escape(&mut self.out, &text.replace(" %", "\u{a0}%"));
                 self.say(&text);
             }
             Event::Code(text) => {
@@ -844,13 +845,13 @@ mod tests {
 
     #[test]
     fn boxes_keep_formulas_in_their_title() {
-        let p = page("> [!warning] \"$x$ is **big**\"\n> No.\n\n> [!tip]\n> Yes.\n\n> Just a quote.\n");
+        let p = page("> [!warning] \"$x$ is **big**\"\n> No.\n\n> [!tip]\n> Yes, 10 %.\n\n> Just a quote.\n");
         assert!(
             p.html.contains("<div class=\"box warning\" id=\"warning-1\"><h4>&quot;<span class=\"m\" data-tex=\"x\">"),
             "{}",
             p.html
         );
-        assert!(p.html.contains("<h4>Tip</h4><p>Yes.</p>"));
+        assert!(p.html.contains("<h4>Tip</h4><p>Yes, 10\u{a0}%.</p>"));
         assert!(p.html.contains("<blockquote><p>Just a quote.</p></blockquote>"));
         let warning = p.pieces.iter().find(|p| p.kind == Kind::Warning).unwrap();
         assert_eq!((warning.title.as_str(), warning.text.as_str()), ("\"x is big\"", "No."));

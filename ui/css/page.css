@@ -234,6 +234,10 @@
   margin-bottom: 0;
 }
 
+.flow li > .box {
+  margin-top: 0.7em;
+}
+
 .flow .box h4 {
   color: var(--tone);
 }
@@ -265,6 +269,7 @@
   --tone: var(--math);
   --tint: var(--math-tint);
   font-family: var(--sans);
+  text-wrap: pretty;
   break-inside: avoid;
 }
 

@@ -22,7 +22,7 @@ export const layout = { format: "tall", size: 1, depth: 2, maths: "rusty" };
 export const pageHeight = () => HEIGHTS[layout.format];
 
 /** Page counts are kept under this name. Bump the version when css/page.css moves a line. */
-export const layoutKey = () => `v1|${layout.format}|${SIZES[layout.size].px}|${layout.depth}|${layout.maths}`;
+export const layoutKey = () => `v2|${layout.format}|${SIZES[layout.size].px}|${layout.depth}|${layout.maths}`;
 
 /** Best page format, scale and number of pages side by side for a window. */
 export function fit(width, height) {
