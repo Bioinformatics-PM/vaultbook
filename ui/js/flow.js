@@ -1,7 +1,7 @@
 // Builds the text of a chapter and cuts it into pages.
 // The text flows in CSS columns of fixed height: each column is a page.
 
-import { DEPTHS, PAGE, applyLayout } from "./layout.js";
+import { COLUMN, DEPTHS, PAGE, applyLayout, pageHeight } from "./layout.js";
 import { count, duration, h } from "./dom.js";
 
 /**
@@ -109,14 +109,24 @@ export function contentsFlow(book, partId) {
 /** Makes a flow ready to be cut: diagrams drawn, images sized, wide lines made to fit. */
 export async function settle(flow) {
   await Promise.all([drawDiagrams(flow), document.fonts.ready, ...[...flow.querySelectorAll("img:not([width])")].map(loaded)]);
+  // Twice for tables: their spacing does not shrink with the letters.
+  shrink(flow.querySelectorAll(".table > table, math"));
+  shrink(flow.querySelectorAll(".table > table[style]"));
+}
+
+/** Makes the letters of what is wider than its column smaller. */
+function shrink(elements) {
   // Read every width before writing any size: the browser then lays the chapter out once.
   const wide = [];
-  for (const el of flow.querySelectorAll(".table > table, math")) {
+  for (const el of elements) {
     const room = roomFor(el);
     const width = el.localName === "math" ? el.getBoundingClientRect().width : el.scrollWidth;
-    if (room > 0 && width > room + 1) wide.push([el, Math.max(room / width, 0.55)]);
+    if (room > 0 && width > room + 1) wide.push([el, room / width]);
   }
-  for (const [el, ratio] of wide) el.style.fontSize = `${Math.floor(ratio * 97)}%`;
+  for (const [el, ratio] of wide) {
+    const size = (parseFloat(el.style.fontSize) || 100) * ratio * 0.98;
+    el.style.fontSize = `${Math.max(Math.floor(size), 50)}%`;
+  }
 }
 
 function roomFor(el) {
@@ -155,6 +165,7 @@ function loadMermaid() {
       securityLevel: "strict",
       theme: "base",
       fontFamily: '"Source Sans 3", sans-serif',
+      flowchart: { nodeSpacing: 26, rankSpacing: 34, padding: 10, wrappingWidth: 150 },
       themeVariables: {
         fontSize: "15px",
         primaryColor: "#e3eaf8",
@@ -172,19 +183,42 @@ function loadMermaid() {
   return mermaid;
 }
 
+/** Scale of a diagram in a given share of the page height. */
+const scaleIn = (height, d) => Math.min(1, (COLUMN + 40) / d.width, height / d.height);
+const inText = (d) => scaleIn(0.56 * pageHeight(), d);
+const onPlate = (d) => scaleIn(pageHeight() - 116, d);
+
+/** Whether a diagram needs a page of its own to be readable. */
+const isPlate = (d) => inText(d) < 0.7 && onPlate(d) > 1.1 * inText(d);
+const scale = (d) => (isPlate(d) ? onPlate(d) : inText(d));
+
 let drawn = 0;
+
+/** SVG of a diagram, or null if it cannot be drawn. */
+async function draw(source) {
+  const render = async (text) => {
+    const id = `drawing-${++drawn}`;
+    try {
+      const { svg } = await (await loadMermaid()).render(id, text);
+      const [, , width, height] = /viewBox="([^"]+)"/.exec(svg)?.[1].split(" ").map(Number) ?? [];
+      return { svg, width, height };
+    } catch {
+      document.getElementById(`d${id}`)?.remove();
+      return null;
+    }
+  };
+  const first = await render(source);
+  // A long chain drawn across the page, or a wide tree drawn down it, is too small to read: try the other way.
+  const turned = source.replace(/^(\s*(?:flowchart|graph)\s+)(LR|TB|TD)\b/, (_, start, way) => start + (way === "LR" ? "TB" : "LR"));
+  if (!first || turned === source || scale(first) > 0.8) return first?.svg ?? null;
+  const second = await render(turned);
+  return second && scale(second) > scale(first) ? second.svg : first.svg;
+}
+
 async function drawDiagrams(flow) {
   for (const figure of flow.querySelectorAll(".diagram")) {
     const source = figure.textContent;
-    if (!drawings.has(source)) {
-      const id = `drawing-${++drawn}`;
-      const svg = await loadMermaid()
-        .then((m) => m.render(id, source))
-        .then((result) => result.svg)
-        .catch(() => null);
-      document.getElementById(`d${id}`)?.remove();
-      drawings.set(source, svg);
-    }
+    if (!drawings.has(source)) drawings.set(source, await draw(source));
     const svg = drawings.get(source);
     // A diagram that cannot be drawn stays readable as its source.
     if (svg) figure.innerHTML = svg;
@@ -193,6 +227,7 @@ async function drawDiagrams(flow) {
     if (box?.width) {
       drawing.setAttribute("width", box.width);
       drawing.setAttribute("height", box.height);
+      figure.classList.toggle("plate", isPlate(box));
     }
   }
 }

@@ -22,6 +22,7 @@ export function openSolution(app, box) {
   statement.querySelector(".show").remove();
   statement.querySelector("template").remove();
   statement.removeAttribute("data-status");
+  statement.classList.remove("found");
   const solution = h("div", { class: "box" }, h("h4", {}, "Solution"), box.querySelector("template").content.cloneNode(true));
   const flow = h("article", { class: "flow" }, statement, solution);
   applyLayout(flow);

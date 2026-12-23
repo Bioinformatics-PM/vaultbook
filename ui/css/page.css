@@ -434,8 +434,22 @@ pre .t {
   break-inside: avoid;
 }
 
+/* A large diagram takes a whole page rather than being too small to read. */
+.flow .plate svg {
+  max-height: calc(var(--page-height) - 116px);
+}
+
+.flow .box .plate svg {
+  max-height: calc(var(--page-height) - 190px);
+}
+
 .flow .box figure {
   margin-inline: 0;
+}
+
+.flow img {
+  max-width: 100%;
+  height: auto;
 }
 
 .flow figure :is(img, svg) {

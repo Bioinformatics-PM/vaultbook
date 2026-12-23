@@ -115,13 +115,15 @@ class App {
 
   // Navigation ------------------------------------------------------------------------------------------
 
-  async openChapter(id, { anchor, block, last, depth } = {}) {
+  async openChapter(id, { anchor, block, last, depth, again = false } = {}) {
     // A result hidden at the current depth: go as deep as it is.
     if (depth > layout.depth) {
       this.setDepth(depth, false);
+      this.book.numbering.start();
+      again = true;
       toast(`Reading depth is now ${DEPTHS[depth - 1]}.`);
     }
-    if (this.open?.id === id && document.body.dataset.view === "book" && !depth) {
+    if (this.open?.id === id && document.body.dataset.view === "book" && !again) {
       this.land(anchor, block);
       return;
     }
@@ -354,8 +356,7 @@ class App {
     const block = this.reader.place();
     await this.book.numbering.start();
     if (open.id === undefined) return this.openPart(open.part);
-    this.open = null;
-    return this.openChapter(open.id, { block });
+    return this.openChapter(open.id, { block, again: true });
   }
 
   async openMenu(button) {
@@ -431,8 +432,7 @@ class App {
         this.book.numbering.start();
         const { open } = this;
         if (open?.id === undefined) return;
-        this.open = null;
-        this.openChapter(open.id, { block });
+        this.openChapter(open.id, { block, again: true });
       }, 120);
     });
   }
