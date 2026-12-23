@@ -72,6 +72,16 @@ jobs:
         working-directory: vaultbook
       - run: npx --yes @tauri-apps/cli@2 build --bundles ${{ matrix.bundles }}
         working-directory: vaultbook
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vaultbook-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            vaultbook/target/release/bundle/*/*.exe
+            vaultbook/target/release/bundle/*/*.deb
+            vaultbook/target/release/bundle/*/*.AppImage
+            vaultbook/target/release/bundle/*/*.dmg
+            vaultbook/target/release/vaultbook.exe
       # The other systems have no web view that can be driven from outside.
       - if: runner.os == 'Windows'
         run: |
@@ -85,16 +95,6 @@ jobs:
         with:
           name: screenshots
           path: vaultbook/screenshots
-      - uses: actions/upload-artifact@v4
-        with:
-          name: vaultbook-${{ runner.os }}
-          if-no-files-found: error
-          path: |
-            vaultbook/target/release/bundle/*/*.exe
-            vaultbook/target/release/bundle/*/*.deb
-            vaultbook/target/release/bundle/*/*.AppImage
-            vaultbook/target/release/bundle/*/*.dmg
-            vaultbook/target/release/vaultbook.exe
 
   release:
     # A system that could not be built does not hold back the others: run its job again to add it.
