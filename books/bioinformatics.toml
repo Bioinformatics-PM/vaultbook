@@ -1,50 +1,60 @@
 # Book settings for https://github.com/Bioinformatics-PM/bioinformatics-knowledge
 
 title = "Bioinformatics, the book"
+language = "en"
 words_per_minute = 200
 exclude = ["CLAUDE.md", "README.md", "00-System", "80-Projects", "90-Sources", "99-Templates"]
 
 [[parts]]
 folder = "01-Biology"
 color = "#1b6b45"
+icon = "dna"
 
 [[parts]]
 folder = "02-Chemistry"
 color = "#96480f"
+icon = "flask"
 
 [[parts]]
 folder = "03-Physics"
 color = "#8c2f6b"
+icon = "atom"
 
 [[parts]]
 folder = "04-Mathematics"
 tab = "Maths"
 color = "#2450a8"
+icon = "sigma"
 
 [[parts]]
 folder = "05-Probability-and-Statistics"
 tab = "Statistics"
 color = "#6b3aa8"
+icon = "curve"
 
 [[parts]]
 folder = "06-Computer-Science"
 tab = "Code"
 color = "#0d6470"
+icon = "code"
 
 [[parts]]
 folder = "07-Bioinformatics"
 tab = "Bioinfo"
 color = "#a3283f"
+icon = "microscope"
 
 [[parts]]
 folder = "08-Scientific-Practice"
 tab = "Practice"
 color = "#555f1b"
+icon = "checklist"
 
 [[parts]]
 folder = "09-Industry-and-Innovation"
 tab = "Industry"
 color = "#6a4a2f"
+icon = "factory"
 
 # "(L1)", "(L2)", "(L3)" and "(M1)" at the end of a title are not part of its name.
 [depth]

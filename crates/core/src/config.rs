@@ -8,7 +8,10 @@ use serde::Deserialize;
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
-    pub title: String,
+    /// Name of the folder of notes, without one.
+    pub title: Option<String>,
+    /// Language of the notes, such as "en", for screen readers.
+    pub language: Option<String>,
     /// Reading speed, in words per minute.
     pub words_per_minute: u32,
     /// Top-level folders that are not part of the book.
@@ -28,6 +31,8 @@ pub struct PartStyle {
     /// Short name, for the tabs on the page edge.
     pub tab: Option<String>,
     pub color: Option<String>,
+    /// One of the drawings of `ui/js/icons.js`.
+    pub icon: Option<String>,
 }
 
 /// Which sections each reading depth shows. A section named in neither list is shown from "Full".
@@ -49,7 +54,8 @@ pub struct Goal {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            title: "Vaultbook".to_owned(),
+            title: None,
+            language: None,
             words_per_minute: 200,
             exclude: vec![],
             parts: vec![],

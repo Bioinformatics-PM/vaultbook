@@ -3,7 +3,7 @@
 use std::{collections::HashMap, path::Path};
 
 use anyhow::Result;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, ToSql, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -28,6 +28,17 @@ pub struct Review {
     pub chapter: String,
     pub exercise: u32,
     pub due: Day,
+}
+
+/// Where the reader stands in a book.
+#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Summary {
+    /// Chapters learned.
+    pub learned: usize,
+    /// Exercises to try again today.
+    pub due: usize,
+    /// Title of the chapter the book is open at.
+    pub place: Option<String>,
 }
 
 impl Store {
@@ -93,6 +104,15 @@ impl Store {
             self.0.prepare_cached("SELECT chapter, exercise, due FROM reviews ORDER BY due, chapter, exercise")?;
         let rows = query.query_map([], |r| Ok(Review { chapter: r.get(0)?, exercise: r.get(1)?, due: r.get(2)? }))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn summary(&self, today: Day) -> Result<Summary> {
+        let count = |sql, params: &[&dyn ToSql]| self.0.query_row(sql, params, |r| r.get(0));
+        Ok(Summary {
+            learned: count("SELECT count(*) FROM learned", &[])?,
+            due: count("SELECT count(*) FROM reviews WHERE due <= ?1", &[&today])?,
+            place: self.settings()?.get("place").and_then(|p| Some(p.get("chapter")?.as_str()?.to_owned())),
+        })
     }
 
     pub fn settings(&self) -> Result<HashMap<String, Value>> {
@@ -177,6 +197,11 @@ mod tests {
         assert_eq!(store.settings().unwrap()["theme"], "night");
         assert_eq!(store.pages("x").unwrap()["A"], ("h".to_owned(), 12));
         assert!(store.pages("y").unwrap().is_empty());
+        store.set("place", &serde_json::json!({ "chapter": "A", "block": 3 })).unwrap();
+        store.grade("A", 1, Grade::Missed, 10).unwrap();
+        let summary = |today| store.summary(today).unwrap();
+        assert_eq!(summary(11), Summary { learned: 1, due: 1, place: Some("A".to_owned()) });
+        assert_eq!(summary(10).due, 0);
         drop(store);
         for suffix in ["", "-wal", "-shm"] {
             let _ = std::fs::remove_file(format!("{}{suffix}", file.display()));

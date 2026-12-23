@@ -1,4 +1,4 @@
-//! What the interface can ask. The desktop app and the development server both go through [`Api::call`].
+//! What the interface can ask about one book.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -102,8 +102,8 @@ impl Api {
         Ok(Self { book, stats, hashes, store: Mutex::new(store), pieces: Mutex::new(pieces), search: OnceLock::new() })
     }
 
-    pub fn title(&self) -> &str {
-        &self.book.config.title
+    pub fn book(&self) -> &Book {
+        &self.book
     }
 
     pub fn call(&self, request: Request) -> Result<Value> {
@@ -189,7 +189,7 @@ impl Api {
                     .iter()
                     .map(|s| json!({ "title": s.title, "intro": html(&s.intro), "first": s.chapters.start, "count": s.chapters.len() }))
                     .collect();
-                json!({ "title": part.title, "tab": part.tab, "color": part.color, "intro": html(&part.intro), "sections": sections })
+                json!({ "title": part.title, "tab": part.tab, "color": part.color, "icon": part.icon, "intro": html(&part.intro), "sections": sections })
             })
             .collect();
         let speed = book.config.words_per_minute as usize;
@@ -216,8 +216,8 @@ impl Api {
             .filter_map(|goal| Some(json!({ "label": goal.label, "id": book.chapter(&goal.chapter)? })))
             .collect();
         Ok(json!({
-            "version": env!("CARGO_PKG_VERSION"),
-            "title": book.config.title,
+            "title": book.title,
+            "language": book.config.language,
             "parts": parts,
             "chapters": chapters,
             "goals": goals,
@@ -309,6 +309,7 @@ mod tests {
     fn api() -> Api {
         let note = |needs: &str, body: &str| format!("---\nprerequisites: [{needs}]\n---\n{body}");
         let files = Files {
+            name: String::new(),
             config: Some("title = \"Test\"\n[[goals]]\nlabel = \"Reach C\"\nchapter = \"C\"\n[[goals]]\nlabel = \"Gone\"\nchapter = \"Z\"\n".into()),
             notes: vec![
                 ("p/A.md".into(), note("", "Alpha.\n\n> [!question] Exercise 1 (L1)\n> Why?\n")),

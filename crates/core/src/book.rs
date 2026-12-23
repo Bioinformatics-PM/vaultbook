@@ -15,6 +15,7 @@ pub type ChapterId = usize;
 
 #[derive(Debug)]
 pub struct Book {
+    pub title: String,
     pub config: Config,
     pub parts: Vec<Part>,
     pub chapters: Vec<Chapter>,
@@ -27,6 +28,7 @@ pub struct Part {
     pub title: String,
     pub tab: String,
     pub color: String,
+    pub icon: Option<String>,
     /// Markdown.
     pub intro: Option<String>,
     pub sections: Vec<Section>,
@@ -94,7 +96,15 @@ impl Book {
             }
         }
 
-        let mut book = Self { config, parts: vec![], chapters: vec![], assets: files.assets, names: HashMap::new() };
+        let title = config.title.clone().or(Some(files.name).filter(|n| !n.is_empty()));
+        let mut book = Self {
+            title: title.unwrap_or_else(|| "Vaultbook".to_owned()),
+            config,
+            parts: vec![],
+            chapters: vec![],
+            assets: files.assets,
+            names: HashMap::new(),
+        };
         for (name, sections) in tree {
             book.add_part(&name, sections);
         }
@@ -144,7 +154,7 @@ impl Book {
             return;
         }
         let title = map.as_ref().map_or_else(|| pretty(folder), |m| m.title.clone());
-        let title = if title.is_empty() { self.config.title.clone() } else { title };
+        let title = if title.is_empty() { self.title.clone() } else { title };
         let style = self.config.parts.iter().find(|p| p.folder == folder);
         let or_default = |f: fn(&PartStyle) -> Option<&String>, default: &str| {
             style.and_then(f).map_or_else(|| default.to_owned(), Clone::clone)
@@ -152,6 +162,7 @@ impl Book {
         self.parts.push(Part {
             tab: or_default(|s| s.tab.as_ref(), &title),
             color: or_default(|s| s.color.as_ref(), PALETTE[part % PALETTE.len()]),
+            icon: style.and_then(|s| s.icon.clone()),
             intro: map.and_then(|m| m.abstract_text()),
             title,
             sections,
@@ -244,7 +255,7 @@ pub(crate) mod tests {
     pub(crate) fn book(notes: &[(&str, &str)], config: &str) -> Book {
         let mut notes: Vec<_> = notes.iter().map(|(p, b)| ((*p).to_owned(), (*b).to_owned())).collect();
         notes.sort();
-        Book::new(Files { config: Some(config.to_owned()), notes, assets: HashMap::new() }).unwrap()
+        Book::new(Files { config: Some(config.to_owned()), notes, ..Files::default() }).unwrap()
     }
 
     #[test]

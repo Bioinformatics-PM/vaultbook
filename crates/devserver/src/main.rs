@@ -1,43 +1,44 @@
-//! `vaultbook-devserver <vault> [port] [progress file]`: the reader in a browser. Development only.
+//! `vaultbook-devserver <vault> [port] [data folder]`: the reader in a browser, with a vault as its
+//! built-in book. Development only.
 
 use std::{
     fs,
     io::{BufRead, BufReader, Read, Write},
     net::{TcpListener, TcpStream},
-    path::Path,
+    path::PathBuf,
     sync::Arc,
     thread,
     time::Instant,
 };
 
 use anyhow::{Context, Result};
-use vaultbook_core::{api::Api, source::Files};
+use vaultbook_core::{library::Library, source::Files};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let vault = args.first().context("usage: vaultbook-devserver <vault> [port] [progress file]")?;
+    let vault = PathBuf::from(args.first().context("usage: vaultbook-devserver <vault> [port] [data folder]")?);
     let port = args.get(1).map_or("4180", String::as_str);
+    let data = args.get(2).map_or_else(|| format!("{ROOT}/target/devserver").into(), PathBuf::from);
 
     let start = Instant::now();
-    let mut files = Files::from_dir(Path::new(vault))?;
-    if files.config.is_none() {
-        files.config = Some(fs::read_to_string(format!("{ROOT}/books/bioinformatics.toml"))?);
-    }
-    let api = Arc::new(Api::open(files, args.get(2).map(Path::new))?);
-    println!("book ready in {:?}", start.elapsed());
-    let start = Instant::now();
-    api.warm_up()?;
-    println!("search ready in {:?}", start.elapsed());
+    let library = Arc::new(Library::open(data, move || {
+        let mut files = Files::from_dir(&vault)?;
+        if files.config.is_none() {
+            files.config = Some(fs::read_to_string(format!("{ROOT}/books/bioinformatics.toml"))?);
+        }
+        Ok(files)
+    })?);
+    println!("library ready in {:?}", start.elapsed());
 
     let listener = TcpListener::bind(format!("127.0.0.1:{port}")).with_context(|| format!("cannot use port {port}"))?;
     println!("http://127.0.0.1:{port}");
     for stream in listener.incoming() {
-        let (stream, api) = (stream?, api.clone());
+        let (stream, library) = (stream?, library.clone());
         thread::spawn(move || {
             // A browser that closes a connection early is not a problem.
-            if let Err(error) = answer(&api, stream) {
+            if let Err(error) = answer(&library, stream) {
                 eprintln!("{error:#}");
             }
         });
@@ -46,7 +47,7 @@ fn main() -> Result<()> {
 }
 
 /// Answers one request, then closes the connection.
-fn answer(api: &Api, stream: TcpStream) -> Result<()> {
+fn answer(library: &Library, stream: TcpStream) -> Result<()> {
     let mut reader = BufReader::new(&stream);
     let mut line = String::new();
     if reader.read_line(&mut line)? == 0 {
@@ -71,7 +72,7 @@ fn answer(api: &Api, stream: TcpStream) -> Result<()> {
     let (status, mime, body) = if method == "POST" {
         let mut body = vec![0; length];
         reader.read_exact(&mut body)?;
-        match serde_json::from_slice(&body).context("bad request").and_then(|request| api.call(request)) {
+        match serde_json::from_slice(&body).context("bad request").and_then(|request| library.call(request)) {
             Ok(value) => ("200 OK", "application/json", value.to_string().into_bytes()),
             Err(error) => ("400 Bad Request", "text/plain; charset=utf-8", format!("{error:#}").into_bytes()),
         }

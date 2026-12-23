@@ -16,6 +16,8 @@ pub const CONFIG_FILE: &str = "vaultbook.toml";
 /// Raw content of a vault. Paths are relative to its root and use `/`.
 #[derive(Debug, Default)]
 pub struct Files {
+    /// Name of the folder, the title of a book whose settings give none.
+    pub name: String,
     pub config: Option<String>,
     pub notes: Vec<(String, String)>,
     /// Attachments by file name, the way Obsidian links to them.
@@ -27,7 +29,8 @@ impl Files {
         if !root.is_dir() {
             bail!("{} is not a folder", root.display());
         }
-        let mut files = Self::default();
+        let name = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let mut files = Self { name, ..Self::default() };
         visit(root, "", &mut |path, full| {
             let bytes = fs::read(full).with_context(|| format!("cannot read {}", full.display()))?;
             files.add(path, bytes);
