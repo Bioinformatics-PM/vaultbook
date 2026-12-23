@@ -1,0 +1,90 @@
+# Book settings for https://github.com/Bioinformatics-PM/bioinformatics-knowledge
+
+title = "Bioinformatics, the book"
+words_per_minute = 200
+exclude = ["CLAUDE.md", "README.md", "00-System", "80-Projects", "90-Sources", "99-Templates"]
+
+[[parts]]
+folder = "01-Biology"
+color = "#1b6b45"
+
+[[parts]]
+folder = "02-Chemistry"
+color = "#96480f"
+
+[[parts]]
+folder = "03-Physics"
+color = "#8c2f6b"
+
+[[parts]]
+folder = "04-Mathematics"
+tab = "Maths"
+color = "#2450a8"
+
+[[parts]]
+folder = "05-Probability-and-Statistics"
+tab = "Statistics"
+color = "#6b3aa8"
+
+[[parts]]
+folder = "06-Computer-Science"
+tab = "Code"
+color = "#0d6470"
+
+[[parts]]
+folder = "07-Bioinformatics"
+tab = "Bioinfo"
+color = "#a3283f"
+
+[[parts]]
+folder = "08-Scientific-Practice"
+tab = "Practice"
+color = "#555f1b"
+
+[[parts]]
+folder = "09-Industry-and-Innovation"
+tab = "Industry"
+color = "#6a4a2f"
+
+# "(L1)", "(L2)", "(L3)" and "(M1)" at the end of a title are not part of its name.
+[depth]
+essentials = [
+  "Definition", "Purpose", "Principle", "Problem", "Intuition", "Core",
+  "Worked example", "Common misconceptions",
+]
+deep = ["Advanced", "Frontier", "Variants and successors", "History and variants"]
+
+[headings]
+"Mathematical representation" = "In formulas"
+"Mathematical formulation" = "In formulas"
+"Computational representation" = "In code"
+"Common misconceptions" = "Watch out"
+"Exercises" = "Your turn"
+"Mastery checklist" = "Check yourself"
+"Advanced" = "Going further"
+"Frontier" = "At the frontier"
+"References" = "Sources"
+
+[[goals]]
+label = "Judge a p-value"
+chapter = "P-Value"
+
+[[goals]]
+label = "Reduce a big table with PCA"
+chapter = "Principal Component Analysis"
+
+[[goals]]
+label = "Align two sequences"
+chapter = "Needleman-Wunsch Algorithm"
+
+[[goals]]
+label = "Compare gene expression"
+chapter = "Log Fold Change"
+
+[[goals]]
+label = "Build a phylogenetic tree"
+chapter = "Neighbor Joining"
+
+[[goals]]
+label = "Automate a full pipeline"
+chapter = "Snakemake Workflow"

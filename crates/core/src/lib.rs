@@ -5,7 +5,10 @@
 //! that the desktop app and the development server share.
 
 pub mod book;
+mod code;
 pub mod config;
+pub mod math;
 pub mod note;
 pub mod path;
+pub mod render;
 pub mod source;
