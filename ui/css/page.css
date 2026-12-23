@@ -57,6 +57,24 @@
   text-wrap: balance;
 }
 
+/* A title never ends a page. WebKit ignores `break-after`: the title holds room for the text that follows. */
+.flow section > :is(h2, h3, h4) {
+  break-inside: avoid;
+}
+
+.flow section > :is(h2, h3, h4)::after {
+  content: "";
+  display: block;
+  height: 64px;
+  margin-bottom: -64px;
+  pointer-events: none;
+}
+
+.flow section > h2:has(+ h3)::after {
+  height: 112px;
+  margin-bottom: -112px;
+}
+
 .flow h2 {
   margin: 1.15em 0 0.5em;
   font-size: 1.36em;
