@@ -1,0 +1,4 @@
+/target
+/src-tauri/gen
+/src-tauri/book.tar.gz
+node_modules

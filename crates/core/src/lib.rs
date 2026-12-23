@@ -1,0 +1,9 @@
+//! Turns an Obsidian vault into a paginated book.
+//!
+//! The crate knows nothing about windows or browsers: it loads notes, orders them into parts and
+//! chapters, renders them to HTML, and keeps the reader's progress. `api` is the single entry point
+//! that the desktop app and the development server share.
+
+pub mod config;
+pub mod note;
+pub mod source;
