@@ -240,10 +240,18 @@ impl<'a> Renderer<'a> {
                 self.say(&text);
             }
             Event::InlineMath(tex) => {
-                // A line must not start with the comma that follows a formula.
+                // A line must not break between a formula and the signs that touch it.
                 let mark = self.take_punctuation();
-                if !mark.is_empty() {
+                let opened = self.out.ends_with('(');
+                if opened {
+                    self.out.pop();
+                }
+                let together = opened || !mark.is_empty();
+                if together {
                     self.push("<span class=\"nb\">");
+                }
+                if opened {
+                    self.push("(");
                 }
                 self.push("<span class=\"m\" data-tex=\"");
                 escape(&mut self.out, &tex);
@@ -251,10 +259,10 @@ impl<'a> Renderer<'a> {
                 self.push(&math::render(&tex, false));
                 self.push("</span>");
                 self.say(&math::readable(&tex));
-                if !mark.is_empty() {
-                    self.push(&mark);
+                self.push(&mark);
+                self.say(&mark);
+                if together {
                     self.push("</span>");
-                    self.say(&mark);
                 }
             }
             Event::DisplayMath(tex) => {
@@ -883,7 +891,7 @@ mod tests {
     fn punctuation_stays_with_its_formula() {
         let p = page("Take $x$, then ($y$). End $z$ here.\n");
         assert_eq!(p.html.matches("<span class=\"nb\">").count(), 2, "{}", p.html);
-        assert!(p.html.contains("</math></span>,</span> then ("), "{}", p.html);
+        assert!(p.html.contains("</math></span>,</span> then <span class=\"nb\">(<span"), "{}", p.html);
         assert!(p.html.contains("</math></span>).</span> End"), "{}", p.html);
         assert_eq!(p.pieces[0].text, "Take x, then (y). End z here.");
     }

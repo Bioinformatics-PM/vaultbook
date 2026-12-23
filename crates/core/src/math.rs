@@ -18,6 +18,9 @@ pub fn render(tex: &str, display: bool) -> String {
         html.push_str("</code>");
         return html;
     }
+    take_spaces_out_of_scripts(&mut html);
+    // The micro sign has no italic form: use the Greek letter.
+    html = html.replace("<mi>\u{b5}</mi>", "<mi>\u{3bc}</mi>");
     // The renderer writes accents as plain letters: a bar would not stretch over what it covers.
     for (accent, stretchy) in [("‾", true), ("^", false), ("~", false), ("→", true), ("˙", false), ("¨", false)] {
         let letter = format!("<mi>{accent}</mi></mover>");
@@ -29,6 +32,27 @@ pub fn render(tex: &str, display: bool) -> String {
         }
     }
     html
+}
+
+/// The space before a function name such as `\log` ends up inside its script, which then has one child
+/// too many and is not drawn as a script. Moves it in front.
+fn take_spaces_out_of_scripts(html: &mut String) {
+    const SPACE: &str = "<mspace ";
+    let mut from = 0;
+    while let Some(start) = html[from..].find(SPACE).map(|i| from + i) {
+        let Some(end) = html[start..].find("/>").map(|i| start + i + 2) else { return };
+        from = end;
+        let mut to = start;
+        while let Some(script) = ["<msub>", "<msup>", "<msubsup>", "<munder>", "<mover>", "<munderover>"]
+            .iter()
+            .find(|s| html[..to].ends_with(*s))
+        {
+            to -= script.len();
+        }
+        // `to..start` holds the opening tags, `start..end` the space: swap them.
+        let swapped = format!("{}{}", &html[start..end], &html[to..start]);
+        html.replace_range(to..end, &swapped);
+    }
 }
 
 /// Start of the `<mover` that is still open at the end of `html`.
@@ -264,6 +288,9 @@ mod tests {
         assert!(render(r"\overline{2pq}", false).contains("<mo stretchy=\"true\">‾</mo></mover>"));
         let hat = "<mover accent=\"true\"><mi>p</mi><mo stretchy=\"false\">^</mo></mover>";
         assert!(render(r"\hat p", false).contains(hat));
+        assert!(render(r"-\log_{10} p", false).contains("/><msub><mi>log</mi><mrow><mn>10</mn></mrow></msub>"));
+        assert!(render(r"x \sin_a^2 y", false).contains("/><msubsup><mi>sin</mi>"));
+        assert!(render(r"\mu", false).contains("<mi>\u{3bc}</mi>"));
         let nested = render(r"\overline{\hat p + \hat q}", false);
         assert!(nested.contains(hat), "{nested}");
         assert_eq!(nested.matches("<mover accent=\"true\">").count(), 3, "{nested}");
