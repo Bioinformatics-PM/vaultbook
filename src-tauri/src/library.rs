@@ -110,6 +110,7 @@ mod tests {
     #[test]
     fn opens_the_built_in_book_then_a_folder_and_remembers_it() {
         let data = std::env::temp_dir().join(format!("vaultbook-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&data);
         let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/vault");
 
         let library = Library::open(data.clone()).unwrap();
@@ -125,7 +126,7 @@ mod tests {
         assert_eq!(Library::open(data.clone()).unwrap().folder(), Some(sample));
         library.set_folder(None).unwrap();
         assert_eq!(Library::open(data.clone()).unwrap().book().title(), built_in);
-        drop(library);
-        fs::remove_dir_all(data).unwrap();
+        // The books may still be building their index, and Windows does not delete open files.
+        let _ = fs::remove_dir_all(data);
     }
 }
