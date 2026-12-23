@@ -78,6 +78,7 @@ pub fn render(book: &Book, body: &str, colours: bool) -> Page {
         ids: HashMap::new(),
         notes: vec![],
         definitions: HashMap::new(),
+        cell: "td",
     };
     renderer.blocks(None);
     renderer.finish()
@@ -98,6 +99,8 @@ struct Renderer<'a> {
     /// Footnote labels, in order of first use.
     notes: Vec<String>,
     definitions: HashMap<String, String>,
+    /// Element of a table cell: `th` in the first row, `td` below.
+    cell: &'static str,
 }
 
 /// A second-level section being written.
@@ -188,9 +191,12 @@ impl<'a> Renderer<'a> {
             Tag::Item if matches!(self.peek(), Some(Event::TaskListMarker(_))) => self.push("<li class=\"task\">"),
             Tag::Item => self.push("<li>"),
             Tag::Table(_) => self.push("<div class=\"table\"><table>"),
-            Tag::TableHead => self.push("<thead><tr>"),
+            Tag::TableHead => {
+                self.cell = "th";
+                self.push("<thead><tr>");
+            }
             Tag::TableRow => self.push("<tr>"),
-            Tag::TableCell => self.push("<td>"),
+            Tag::TableCell => self.push(&format!("<{}>", self.cell)),
             Tag::Emphasis => self.push("<em>"),
             Tag::Strong => self.push("<strong>"),
             Tag::Link { link_type, dest_url, .. } => self.link(link_type, &dest_url),
@@ -211,9 +217,12 @@ impl<'a> Renderer<'a> {
             TagEnd::List(ordered) => self.push(if ordered { "</ol>" } else { "</ul>" }),
             TagEnd::Item => self.push("</li>"),
             TagEnd::Table => self.push("</tbody></table></div>"),
-            TagEnd::TableHead => self.push("</tr></thead><tbody>"),
+            TagEnd::TableHead => {
+                self.cell = "td";
+                self.push("</tr></thead><tbody>");
+            }
             TagEnd::TableRow => self.push("</tr>"),
-            TagEnd::TableCell => self.push("</td>"),
+            TagEnd::TableCell => self.push(&format!("</{}>", self.cell)),
             TagEnd::Emphasis => self.push("</em>"),
             TagEnd::Strong => self.push("</strong>"),
             _ => {}
@@ -236,12 +245,22 @@ impl<'a> Renderer<'a> {
                 self.say(&text);
             }
             Event::InlineMath(tex) => {
+                // A line must not start with the comma that follows a formula.
+                let mark = self.take_punctuation();
+                if !mark.is_empty() {
+                    self.push("<span class=\"nb\">");
+                }
                 self.push("<span class=\"m\" data-tex=\"");
                 escape(&mut self.out, &tex);
                 self.push("\">");
                 self.push(&math::render(&tex, false));
                 self.push("</span>");
                 self.say(&math::readable(&tex));
+                if !mark.is_empty() {
+                    self.push(&mark);
+                    self.push("</span>");
+                    self.say(&mark);
+                }
             }
             Event::DisplayMath(tex) => {
                 let anchor = self.id("eq");
@@ -279,6 +298,17 @@ impl<'a> Renderer<'a> {
             }
             Event::Start(_) | Event::End(_) => {}
         }
+    }
+
+    /// Removes and returns the punctuation that starts the next piece of text.
+    fn take_punctuation(&mut self) -> String {
+        let Some(Event::Text(text)) = self.events.get_mut(self.at) else { return String::new() };
+        let end = text.find(|c| !matches!(c, ',' | '.' | ';' | ':' | ')' | '!' | '?')).unwrap_or(text.len());
+        let mark = text[..end].to_owned();
+        if end > 0 {
+            *text = text[end..].to_owned().into();
+        }
+        mark
     }
 
     // Sections ------------------------------------------------------------------------------------
@@ -839,6 +869,15 @@ mod tests {
         assert!(p.html.contains("A<sup><a class=\"fn\" href=\"#fn-1\">1</a></sup> B<sup><a class=\"fn\" href=\"#fn-2\">2</a></sup> C<sup><a class=\"fn\" href=\"#fn-1\">1"), "{}", p.html);
         assert!(p.html.ends_with("ch. 1.</p></li></ol></section>"), "{}", p.html);
         assert_eq!(p.html.matches("<h2>References</h2>").count(), 1);
+    }
+
+    #[test]
+    fn punctuation_stays_with_its_formula() {
+        let p = page("Take $x$, then ($y$). End $z$ here.\n");
+        assert_eq!(p.html.matches("<span class=\"nb\">").count(), 2, "{}", p.html);
+        assert!(p.html.contains("</math></span>,</span> then ("), "{}", p.html);
+        assert!(p.html.contains("</math></span>).</span> End"), "{}", p.html);
+        assert_eq!(p.pieces[0].text, "Take x, then (y). End z here.");
     }
 
     #[test]

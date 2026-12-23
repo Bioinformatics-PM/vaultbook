@@ -21,11 +21,33 @@ pub fn render(tex: &str, display: bool) -> String {
     // The renderer writes accents as plain letters: a bar would not stretch over what it covers.
     for (accent, stretchy) in [("‾", true), ("^", false), ("~", false), ("→", true), ("˙", false), ("¨", false)] {
         let letter = format!("<mi>{accent}</mi></mover>");
-        if html.contains(&letter) {
-            html = html.replace(&letter, &format!("<mo stretchy=\"{stretchy}\" accent=\"true\">{accent}</mo></mover>"));
+        while let Some(at) = html.find(&letter) {
+            html.replace_range(at..at + letter.len(), &format!("<mo stretchy=\"{stretchy}\">{accent}</mo></mover>"));
+            if let Some(start) = opening_mover(&html[..at]) {
+                html.insert_str(start + "<mover".len(), " accent=\"true\"");
+            }
         }
     }
     html
+}
+
+/// Start of the `<mover` that is still open at the end of `html`.
+fn opening_mover(html: &str) -> Option<usize> {
+    let mut closed = 0;
+    let mut end = html.len();
+    loop {
+        let start = html[..end].rfind("<mover");
+        let close = html[..end].rfind("</mover>");
+        if close > start {
+            closed += 1;
+            end = close?;
+        } else if closed > 0 {
+            closed -= 1;
+            end = start?;
+        } else {
+            return start;
+        }
+    }
 }
 
 /// A symbol, how to say it, and what it asks to do.
@@ -210,6 +232,10 @@ pub fn readable(tex: &str) -> String {
                 fractions -= 1;
                 text.push('/');
             }
+            '^' if rest.starts_with(['2', '3']) => {
+                text.push(if rest.starts_with('2') { '²' } else { '³' });
+                rest = &rest[1..];
+            }
             '{' | '}' | '&' => {}
             _ => text.push(c),
         }
@@ -235,8 +261,12 @@ mod tests {
 
     #[test]
     fn a_bar_stretches_and_a_hat_does_not() {
-        assert!(render(r"\overline{2pq}", false).contains("<mo stretchy=\"true\" accent=\"true\">‾</mo>"));
-        assert!(render(r"\hat p", false).contains("<mo stretchy=\"false\" accent=\"true\">^</mo>"));
+        assert!(render(r"\overline{2pq}", false).contains("<mo stretchy=\"true\">‾</mo></mover>"));
+        let hat = "<mover accent=\"true\"><mi>p</mi><mo stretchy=\"false\">^</mo></mover>";
+        assert!(render(r"\hat p", false).contains(hat));
+        let nested = render(r"\overline{\hat p + \hat q}", false);
+        assert!(nested.contains(hat), "{nested}");
+        assert_eq!(nested.matches("<mover accent=\"true\">").count(), 3, "{nested}");
     }
 
     #[test]
@@ -249,7 +279,7 @@ mod tests {
         assert_eq!(readable(r"\frac{a}{2} \le \mu \times \log x"), "a/2 ≤ μ × log x");
         assert_eq!(readable(r"P(A \mid B),\ 5\,\% \text{ of } \hat p"), "P(A | B), 5 % of p");
         assert_eq!(readable(r"\begin{cases} 1 & x \ge 0 \end{cases}"), "1 x ≥ 0");
-        assert_eq!(readable("p^2 + 2pq"), "p^2 + 2pq");
+        assert_eq!(readable("p^2 + 2pq^n"), "p² + 2pq^n");
     }
 
     #[test]
