@@ -54,26 +54,13 @@ impl Search {
         {
             let mut insert = transaction.prepare("INSERT INTO pieces VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?;
             for (id, chapter) in book.chapters.iter().enumerate() {
-                let lead = chapter.note.abstract_text().unwrap_or_default().replace(['$', '*', '[', ']'], "");
-                insert.execute(params![
-                    chapter.note.title,
-                    chapter.note.aliases.join(" · "),
-                    lead,
-                    "chapter",
-                    id,
-                    "",
-                    1
-                ])?;
                 for piece in pieces.get(id).into_iter().flatten() {
-                    insert.execute(params![
-                        piece.title,
-                        "",
-                        piece.text,
-                        name(piece.kind),
-                        id,
-                        piece.anchor,
-                        piece.depth
-                    ])?;
+                    let (title, aliases) = match piece.kind {
+                        Kind::Chapter => (chapter.note.title.as_str(), chapter.note.aliases.join(" · ")),
+                        _ => (piece.title.as_str(), String::new()),
+                    };
+                    let row = params![title, aliases, piece.text, name(piece.kind), id, piece.anchor, piece.depth];
+                    insert.execute(row)?;
                 }
             }
         }

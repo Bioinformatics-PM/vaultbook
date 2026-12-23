@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, LinkType, Options, Parser, Tag, TagEnd};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     book::{Book, Target},
@@ -40,7 +40,7 @@ pub struct Piece {
     pub depth: Depth,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Chapter,
@@ -332,7 +332,11 @@ impl<'a> Renderer<'a> {
     fn close_section(&mut self) {
         let text = self.text.last_mut().map(std::mem::take).unwrap_or_default();
         self.count(&text);
-        let Some(section) = self.section.take() else { return };
+        let Some(section) = self.section.take() else {
+            // What comes before the first section introduces the chapter.
+            self.piece(Kind::Chapter, String::new(), String::new(), text);
+            return;
+        };
         let content = std::mem::replace(&mut self.out, section.before);
         if content[section.start..].trim().is_empty() {
             return;
@@ -802,7 +806,8 @@ mod tests {
         );
         assert!(p.html.contains("<h4>Tip</h4><p>Yes.</p>"));
         assert!(p.html.contains("<blockquote><p>Just a quote.</p></blockquote>"));
-        assert_eq!((p.pieces[0].title.as_str(), p.pieces[0].text.as_str()), ("\"x is big\"", "No."));
+        let warning = p.pieces.iter().find(|p| p.kind == Kind::Warning).unwrap();
+        assert_eq!((warning.title.as_str(), warning.text.as_str()), ("\"x is big\"", "No."));
     }
 
     #[test]
@@ -848,8 +853,8 @@ mod tests {
         let p = page("```python\nimport x\ndef f():\n    pass\n```\n\n```text\n42\n```\n\n```text\nalone\n```\n");
         assert_eq!(p.html.matches("<div class=\"code\"").count(), 2, "{}", p.html);
         assert!(p.html.contains("<b>Output</b>"));
-        assert_eq!(p.pieces.len(), 1);
-        assert_eq!(p.pieces[0].title, "def f()");
+        let code: Vec<_> = p.pieces.iter().filter(|p| p.kind == Kind::Code).map(|p| p.title.as_str()).collect();
+        assert_eq!(code, ["def f()"]);
     }
 
     #[test]

@@ -4,6 +4,7 @@
 //! chapters, renders them to HTML, and keeps the reader's progress. `api` is the single entry point
 //! that the desktop app and the development server share.
 
+pub mod api;
 pub mod book;
 mod code;
 pub mod config;
