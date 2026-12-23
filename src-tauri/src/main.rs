@@ -8,7 +8,7 @@ mod library;
 use anyhow::{Context, Result, ensure};
 use library::Library;
 use serde_json::Value;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use vaultbook_core::api::Request;
@@ -20,7 +20,9 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            // The book first: the page asks for it as soon as the window exists.
             app.manage(Library::open(app.path().app_data_dir()?)?);
+            WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?.build()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![call, open_link, vault, choose_vault, use_built_in])

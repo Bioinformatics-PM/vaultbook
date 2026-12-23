@@ -9,6 +9,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
+        "create": false,
         "title": "Vaultbook",
         "width": 1360,
         "height": 860,
