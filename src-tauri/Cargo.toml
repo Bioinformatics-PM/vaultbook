@@ -21,5 +21,11 @@ tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 vaultbook-core.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+base64 = "0.22"
+# The versions Tauri uses: `pdf.rs` talks to the web view that Tauri opened.
+webview2-com = "0.39"
+windows = "0.62"
+
 [lints]
 workspace = true
