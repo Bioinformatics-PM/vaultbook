@@ -4,7 +4,7 @@
 //   node tests/desktop.mjs target/release/vaultbook.exe screenshots
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,18 +23,38 @@ const app = spawn(program, {
 app.on("exit", (code) => code && process.exit(code));
 
 async function connect() {
-  for (let i = 0; i < 60; i++) {
+  let reason = "no answer";
+  const end = Date.now() + 120_000;
+  while (Date.now() < end) {
     try {
       const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
       const page = browser.contexts()[0]?.pages()[0];
       if (page) return page;
+      reason = `no page in ${browser.contexts().length} contexts`;
       await browser.close();
-    } catch {
+    } catch (error) {
       // The window is not there yet.
+      reason = error.message;
     }
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
-  throw new Error("the window did not open");
+  throw new Error(`the window did not open: ${reason}`);
+}
+
+/** What the screen and the system say when the window cannot be driven. */
+function report() {
+  const script = `
+    Get-CimInstance Win32_Process -Filter "Name='vaultbook.exe' or Name='msedgewebview2.exe'" | Select-Object ProcessId, CommandLine | Format-List | Out-String -Width 1000
+    Get-Process vaultbook -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle, Responding, CPU | Format-List
+    Get-NetTCPConnection -State Listen -LocalPort ${PORT} -ErrorAction SilentlyContinue | Format-List LocalAddress, OwningProcess
+    Get-ChildItem -Recurse -Depth 1 "$env:APPDATA\\io.github.bioinformatics-pm.vaultbook", "$env:LOCALAPPDATA\\io.github.bioinformatics-pm.vaultbook" | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $image = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+    [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+    $image.Save("${join(process.cwd(), pictures, "screen.png")}")`;
+  const { stdout, stderr } = spawnSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" });
+  console.log(stdout, stderr);
 }
 
 const pagesIn = (pdf) => readFileSync(pdf).toString("latin1").match(/\/Type \/Page\b/g)?.length;
@@ -93,6 +113,9 @@ try {
     await picture("second-book");
   });
   assert.deepEqual(problems, [], "the page reported errors");
+} catch (error) {
+  report();
+  throw error;
 } finally {
   app.kill();
 }
