@@ -112,6 +112,18 @@ export async function settle(flow) {
   // Twice for tables: their spacing does not shrink with the letters.
   shrink(flow.querySelectorAll(".table > table, math"));
   shrink(flow.querySelectorAll(".table > table[style]"));
+  keepTitlesWithText(flow);
+}
+
+/** A title never ends a page. Chromium does it from the style sheet, WebKit does not. */
+function keepTitlesWithText(flow) {
+  for (const title of flow.querySelectorAll("section > :is(h2, h3, h4)")) {
+    const text = title.nextElementSibling;
+    if (!text || pageOf(flow, text) === pageOf(flow, title)) continue;
+    // Two titles in a row move together.
+    const first = title.previousElementSibling?.matches("h2, h3") ? title.previousElementSibling : title;
+    first.style.breakBefore = "column";
+  }
 }
 
 /** Makes the letters of what is wider than its column smaller. */

@@ -293,6 +293,10 @@ button {
   background: var(--tab);
   color: #fff;
   font: 700 14px var(--sans);
+}
+
+/* On the text rather than on the button: WebKit keeps the text of a button horizontal. */
+.tabs span {
   writing-mode: vertical-rl;
 }
 

@@ -42,7 +42,13 @@ class App {
       tabs: h(
         "nav",
         { class: "tabs", "aria-label": "Parts of the book" },
-        library.parts.map((p, i) => h("button", { style: `--tab:${p.color}`, title: p.title, onclick: () => this.openPart(i) }, p.tab)),
+        library.parts.map((part, i) =>
+          h(
+            "button",
+            { style: `--tab:${part.color}`, title: part.title, onclick: () => this.openPart(i) },
+            h("span", {}, part.tab),
+          ),
+        ),
       ),
       onturn: () => this.turned(),
       onend: (step) => this.leave(step),

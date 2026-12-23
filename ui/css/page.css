@@ -259,6 +259,7 @@
   --tone: var(--exo);
   --tint: var(--exo-tint);
   position: relative;
+  break-inside: avoid;
 }
 
 .flow .exercise h4 small {
