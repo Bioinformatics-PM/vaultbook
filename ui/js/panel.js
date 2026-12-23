@@ -1,6 +1,7 @@
 // The path on the right: what to learn next, what is learned, what to review.
 
-import { $, count, duration, h, inDays, today } from "./dom.js";
+import { $, h, meter, today } from "./dom.js";
+import { count, duration, inDays, number, t } from "./i18n.js";
 
 let shown;
 
@@ -10,14 +11,13 @@ export function drawPanel(app) {
   const learned = list.filter((id) => book.learned.has(id));
   const left = list.filter((id) => !book.learned.has(id));
   const minutes = left.reduce((sum, id) => sum + book.chapters[id].minutes[book.depth() - 1], 0);
-  const percent = list.length > 0 ? (100 * learned.length) / list.length : 0;
 
   const panel = $("path");
   const scroll = panel.querySelector(".steps")?.scrollTop ?? 0;
   const known = panel.querySelector("details")?.open ?? false;
   const steps = h("ol", { class: "steps" });
   if (learned.length > 0 && !path.linear) {
-    const fold = h("details", { open: known }, h("summary", { class: "fold" }, `${learned.length} learned`));
+    const fold = h("details", { open: known }, h("summary", { class: "fold" }, t("{done} learned", { done: number(learned.length) })));
     fold.append(h("ol", { class: "steps" }, learned.map((id) => step(app, id))));
     steps.append(h("li", { style: "display:block" }, fold));
   }
@@ -31,11 +31,12 @@ export function drawPanel(app) {
       h(
         "p",
         {},
-        left.length > 0 ? `${count(left.length, "chapter")} to go, ${duration(minutes)}. ` : "All learned. ",
-        h("button", { class: "change", onclick: () => app.showPlan() }, "Change goal"),
+        left.length > 0 ? t("{chapters} to go, {time}.", { chapters: count(left.length, "chapter"), time: duration(minutes) }) : t("All learned."),
+        " ",
+        h("button", { class: "change", onclick: () => app.showPlan() }, t("Change goal")),
       ),
-      h("div", { class: "meter" }, h("i", { style: `width:${percent}%` })),
-      h("p", {}, `${learned.length} of ${list.length} learned`),
+      meter(learned.length, list.length),
+      h("p", {}, t("{done} of {total} learned", { done: number(learned.length), total: number(list.length) })),
     ),
     steps,
     ...review(app),
@@ -53,9 +54,9 @@ export function step(app, id) {
   const learned = book.learned.has(id);
   const here = app.open?.id === id;
   const facts = [
-    here ? "You are here" : duration(chapter.minutes[book.depth() - 1]),
+    here ? t("You are here") : duration(chapter.minutes[book.depth() - 1]),
     chapter.exercises > 0 && count(chapter.exercises, "exercise"),
-    `page ${book.numbering.label(id)}`,
+    t("page {page}", { page: book.numbering.label(id) }),
   ];
   return h(
     "li",
@@ -66,7 +67,7 @@ export function step(app, id) {
       h("input", {
         type: "checkbox",
         checked: learned,
-        "aria-label": `I know ${chapter.title}`,
+        "aria-label": t("I know {chapter}", { chapter: chapter.title }),
         onchange: (event) => app.setLearned(id, event.target.checked),
       }),
     ),
@@ -84,21 +85,21 @@ function review(app) {
   if (due.length === 0) {
     const next = app.reviews[0];
     if (!next) return [];
-    return [h("div", { class: "review" }, h("h3", {}, "To review"), h("p", {}, `Next exercise ${inDays(next.due - today())}.`))];
+    return [h("div", { class: "review" }, h("h3", {}, t("To review")), h("p", {}, t("Next exercise {when}.", { when: inDays(next.due - today()) })))];
   }
   const more = due.length - 4;
   const box = h(
     "div",
     { class: "review" },
-    h("h3", {}, "To review today"),
+    h("h3", {}, t("To review today")),
     due.slice(0, 4).map((r) =>
       h(
         "button",
         { onclick: () => app.openChapter(r.id, { anchor: `ex-${r.exercise}` }) },
-        `${app.book.chapters[r.id].title}, exercise ${r.exercise}`,
+        `${app.book.chapters[r.id].title}, ${t("exercise {n}", { n: r.exercise })}`,
       ),
     ),
-    more > 0 && h("p", {}, `and ${more} more`),
+    more > 0 && h("p", {}, t("and {more} more", { more })),
   );
   return [box];
 }

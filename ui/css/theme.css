@@ -1,5 +1,8 @@
-/* Paper, ink and the colour of each kind of box. */
-:root {
+/* Paper, ink and the colour of each kind of box. A PDF is always on white paper. */
+:root,
+#print,
+#print .flow {
+  --ui: Figtree, "Segoe UI", sans-serif;
   --serif: "Source Serif 4", "STIX Two Math", Georgia, serif;
   --sans: "Source Sans 3", "STIX Two Math", "Segoe UI", sans-serif;
   --mono: "Source Code Pro", "STIX Two Math", Consolas, monospace;
@@ -8,10 +11,19 @@
   --ink: #17231e;
   --soft: #53635b;
   --line: #cdd8d2;
-  --desk: #b9cac1;
-  --panel: #eef3f0;
+  /* Around the pages. */
+  --desk: #e6ebe3;
+  --ground: #f6f7f3;
+  --card: #ffffff;
+  --edge: #e3e7de;
+  --hover: #eef2ea;
+  /* The chosen one of several buttons, on --well. */
+  --raised: #ffffff;
+  --well: #ecefe8;
+  --bright: #7ae6a1;
+  --bright-over: #63d88e;
+  --on-bright: #0d2c1b;
   --go: #1b6b45;
-  --go-tint: #e0efe6;
   --math: #2450a8;
   --math-tint: #e3eaf8;
   --warn: #8f4708;
@@ -22,7 +34,7 @@
   --exo-tint: #eee6f8;
   --code: #eef2f0;
   --mark: #ffe58a;
-  --shade: rgb(10 25 20 / 0.3);
+  --shade: rgb(10 25 20 / 0.22);
 
   /* The colour of the open part, readable on the current paper. */
   --part: #1b6b45;
@@ -36,10 +48,14 @@
   --ink: #33271a;
   --soft: #6a5a45;
   --line: #d9c8a8;
-  --desk: #c9b692;
-  --panel: #efe2c8;
+  --desk: #dccba7;
+  --ground: #f2e7d1;
+  --card: #fdf7ea;
+  --edge: #e2d3b4;
+  --hover: #eedfc3;
+  --raised: #fffaf0;
+  --well: #e8d9ba;
   --go: #2b6340;
-  --go-tint: #e3e6c8;
   --math: #2f4f8f;
   --math-tint: #e2e0d6;
   --warn: #8a4208;
@@ -58,10 +74,14 @@
   --ink: #dfe8e3;
   --soft: #9db0a7;
   --line: #33423c;
-  --desk: #0b110f;
-  --panel: #121a17;
+  --desk: #0a0f0d;
+  --ground: #0f1513;
+  --card: #19221e;
+  --edge: #2a3631;
+  --hover: #223029;
+  --raised: #3d4e46;
+  --well: #1d2723;
   --go: #7ecfa2;
-  --go-tint: #1d3529;
   --math: #9dbcff;
   --math-tint: #1e2c4a;
   --warn: #f2b26b;

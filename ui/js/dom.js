@@ -15,21 +15,26 @@ export function h(tag, props = {}, ...children) {
 
 export const $ = (id) => document.getElementById(id);
 
-export const count = (n, one, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+/** Buttons of which one is on: `options` are `[value, content, title]`. */
+export function choice(label, options, current, onpick) {
+  return h(
+    "div",
+    { class: "choice", role: "group", "aria-label": label },
+    options.map(([value, content, title]) =>
+      h("button", { type: "button", title, "aria-pressed": String(value === current), onclick: () => onpick(value) }, content),
+    ),
+  );
+}
 
-export function duration(minutes) {
-  return minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+/** How much of something is done. The number is always written next to it. */
+export function meter(done, total) {
+  return h("div", { class: "meter", "aria-hidden": "true" }, h("i", { style: `width:${total > 0 ? (100 * done) / total : 0}%` }));
 }
 
 /** Days since 1970-01-01 where the reader is. */
 export function today() {
   const now = new Date();
   return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
-}
-
-export function inDays(days) {
-  if (days <= 0) return "today";
-  return days === 1 ? "tomorrow" : `in ${days} days`;
 }
 
 let hiding;

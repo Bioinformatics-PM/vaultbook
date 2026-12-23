@@ -1,4 +1,4 @@
-/* Everything around the page: header, desk, tabs, path, dialogs. */
+/* Everything around the page: menu, dashboard, header, desk, tabs, path, dialogs. */
 * {
   box-sizing: border-box;
 }
@@ -11,23 +11,29 @@ body {
 
 body {
   display: grid;
-  grid-template: "top top" auto "view path" minmax(0, 1fr) / minmax(0, 1fr) 312px;
   overflow: hidden;
-  background: var(--desk);
+  background: var(--ground);
   color: var(--ink);
-  font: 16px / 1.45 var(--sans);
+  font: 16px / 1.45 var(--ui);
 }
 
-body[data-view="plan"] {
-  grid-template: "top" auto "view" minmax(0, 1fr) / minmax(0, 1fr);
+body[data-view="book"] {
+  grid-template: "top top" auto "view path" minmax(0, 1fr) / minmax(0, 1fr) 312px;
+  background: var(--desk);
 }
 
-body[data-view="plan"] #path {
+body:not([data-view="book"]) {
+  grid-template: "side view" minmax(0, 1fr) / 264px minmax(0, 1fr);
+}
+
+body[data-view="book"] #side,
+body:not([data-view="book"]) :is(#top, #path) {
   display: none;
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -36,62 +42,270 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 :focus-visible {
   outline: 2px solid var(--math);
   outline-offset: 2px;
 }
 
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.icon svg {
+  display: block;
+  width: 100%;
+}
+
+.icon.letter {
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* A part keeps its colour everywhere: a pale ground, and a drawing that stays readable on it. */
+[style*="--tab"] {
+  --tone: var(--tab);
+  --tint: color-mix(in oklab, var(--tab) 15%, var(--card));
+}
+
+:root[data-theme="night"] [style*="--tab"] {
+  --tone: color-mix(in oklab, var(--tab) 45%, white);
+  --tint: color-mix(in oklab, var(--tab) 34%, var(--card));
+}
+
 .action {
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--go);
-  border-radius: 20px;
-  background: var(--page);
-  color: var(--go);
-  font: 600 15px var(--sans);
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--edge);
+  border-radius: 21px;
+  background: var(--card);
+  color: var(--ink);
+  font: 500 15px var(--ui);
   white-space: nowrap;
+  transition: background 0.12s;
+}
+
+.action:not(:disabled):hover {
+  background: var(--hover);
 }
 
 .action.main {
-  background: var(--go);
-  color: var(--page);
+  border-color: transparent;
+  background: var(--bright);
+  color: var(--on-bright);
 }
 
-.action:hover {
-  box-shadow: 0 2px 8px var(--shade);
+.action.main:not(:disabled):hover {
+  background: var(--bright-over);
 }
 
-.action:disabled {
-  opacity: 0.45;
-  box-shadow: none;
-  cursor: default;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-/* Header ------------------------------------------------------------------------------------------ */
+.card {
+  padding: 26px 28px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  background: var(--card);
+}
+
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.card > p {
+  margin: 0 0 14px;
+  color: var(--soft);
+}
+
+.meter {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--tone, var(--go)) 16%, var(--card));
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--tone, var(--go));
+}
+
+/* Menu --------------------------------------------------------------------------------------------- */
+
+#side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 22px 14px 18px;
+  border-right: 1px solid var(--edge);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.logo b {
+  font-weight: 600;
+}
+
+.logo svg {
+  display: block;
+  width: 30px;
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 21px;
+  background: var(--card);
+  color: var(--soft);
+  font-size: 15px;
+  text-align: left;
+}
+
+.find span:not(.icon) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.find .icon {
+  width: 17px;
+}
+
+.find kbd {
+  padding: 0 7px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font: 13px/20px var(--ui);
+}
+
+#side .find {
+  margin: 14px 4px 8px;
+}
+
+#side h2 {
+  margin: 20px 12px 4px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.items.shelf {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+}
+
+.item:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.item[aria-current="page"] {
+  background: color-mix(in oklab, var(--bright) 28%, var(--ground));
+}
+
+.item span:not(.icon) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item small {
+  color: var(--soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.item.add {
+  color: var(--soft);
+}
+
+.spine {
+  width: 12px;
+  height: 24px;
+  margin: 0 4px;
+  border-radius: 4px;
+  background: var(--tone);
+}
+
+#side footer {
+  margin: auto 6px 0;
+  padding-top: 12px;
+}
+
+/* Header of the open book ----------------------------------------------------------------------------- */
 
 .top {
   grid-area: top;
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 56px;
-  padding: 0 18px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-
-.top .home {
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  font-weight: 700;
-  font-size: 17px;
-  white-space: nowrap;
+  gap: 12px;
+  height: 62px;
+  padding: 0 16px 0 8px;
+  background: var(--ground);
+  border-bottom: 1px solid var(--edge);
 }
 
 .top nav {
   display: flex;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
   color: var(--soft);
   font-size: 15px;
@@ -100,8 +314,14 @@ button {
 
 .top nav button {
   padding: 0;
+  overflow: hidden;
   border: 0;
   background: none;
+  text-overflow: ellipsis;
+}
+
+.top nav button:last-child {
+  color: var(--ink);
 }
 
 .top nav button:hover {
@@ -109,61 +329,51 @@ button {
   text-decoration: underline;
 }
 
-.top nav b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--ink);
-  font-weight: 600;
-}
-
 .top .find {
   flex: 1 1 180px;
-  max-width: 460px;
+  max-width: 400px;
   min-width: 44px;
-  height: 38px;
   margin-left: auto;
-  padding: 0 16px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 19px;
-  background: var(--page);
-  color: var(--soft);
-  font-size: 15px;
-  text-align: left;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .choice {
   display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 21px;
+  background: var(--well);
 }
 
 .choice button {
-  height: 36px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 14px;
   border: 0;
-  background: var(--page);
-  font-weight: 600;
+  border-radius: 17px;
+  background: none;
   font-size: 15px;
+  font-weight: 500;
+}
+
+.choice button:hover {
+  background: color-mix(in oklab, var(--raised) 50%, transparent);
 }
 
 .choice button[aria-pressed="true"] {
-  background: var(--go);
-  color: var(--page);
+  background: var(--raised);
+  box-shadow: 0 1px 4px var(--shade);
 }
 
 .papers {
   display: flex;
+  flex: none;
 }
 
 .papers button {
   display: grid;
   place-items: center;
   width: 34px;
-  height: 38px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: none;
@@ -177,15 +387,26 @@ button {
 }
 
 .papers [aria-pressed="true"] i {
-  box-shadow: 0 0 0 3px var(--go), inset 0 0 0 1px var(--soft);
+  outline: 3px solid var(--bright-over);
+  outline-offset: 1px;
 }
 
-.top .aa {
-  width: 40px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--page);
+.round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.round:hover {
+  background: var(--hover);
+}
+
+.round.aa {
   font: 18px var(--serif);
 }
 
@@ -384,8 +605,8 @@ button {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--panel);
-  border-left: 1px solid var(--line);
+  background: var(--ground);
+  border-left: 1px solid var(--edge);
 }
 
 .path-head {
@@ -414,18 +635,8 @@ button {
   text-underline-offset: 0.16em;
 }
 
-.meter {
-  height: 7px;
-  margin: 10px 0 0;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--line);
-}
-
-.meter i {
-  display: block;
-  height: 100%;
-  background: var(--go);
+.path-head .meter {
+  margin-top: 12px;
 }
 
 .steps {
@@ -441,11 +652,17 @@ button {
   display: grid;
   grid-template-columns: 34px 1fr;
   align-items: start;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
 }
 
 .steps li.now {
-  background: var(--go-tint);
+  border-color: transparent;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--bright) 28%, var(--ground));
+}
+
+.steps li.now + li {
+  border-color: transparent;
 }
 
 .steps label {
@@ -496,8 +713,8 @@ button {
 
 .review {
   margin: 0 12px 12px;
-  padding: 12px 14px;
-  border-radius: 8px;
+  padding: 14px 16px;
+  border-radius: 18px;
   background: var(--exo-tint);
 }
 
@@ -529,16 +746,353 @@ button {
   text-decoration: underline;
 }
 
-/* Plan ------------------------------------------------------------------------------------------------- */
+/* Dashboard and page of a book ------------------------------------------------------------------------- */
 
-.plan {
+.page {
   position: absolute;
   inset: 0;
+  overflow-y: auto;
+  padding: 28px clamp(20px, 3.4vw, 52px) 56px;
+}
+
+.page > * {
+  max-width: 1240px;
+  margin-inline: auto;
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 330px;
+  padding: 30px 20px;
+  text-align: center;
+}
+
+.hero > div {
+  max-width: 540px;
+}
+
+.hero h1 {
+  margin: 4px 0 10px;
+  font-size: clamp(36px, 4.2vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.hero p {
+  margin: 0;
+  text-wrap: balance;
+  color: var(--soft);
+  font-size: 17px;
+}
+
+.hero .actions {
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.hero .actions .action {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  font-size: 16px;
+}
+
+/* The same four places on each side. */
+.hero .tile {
+  position: absolute;
+  top: var(--y);
+  display: grid;
+  place-items: center;
+  width: var(--w);
+  height: var(--w);
+  border: 0;
+  border-radius: 30%;
+  background: var(--tint);
+  color: var(--tone);
+  font-size: calc(var(--w) * 0.42);
+  rotate: var(--r);
+  transition: translate 0.18s;
+}
+
+.hero .tile:hover {
+  translate: 0 -5px;
+}
+
+.hero .tile .icon {
+  width: 46%;
+  height: 46%;
+}
+
+.hero .tile:nth-of-type(odd) {
+  left: var(--x);
+}
+
+.hero .tile:nth-of-type(even) {
+  right: var(--x);
+}
+
+.hero .tile:is(:nth-of-type(1), :nth-of-type(2)) {
+  --x: 12%;
+  --y: 12%;
+  --w: 92px;
+}
+
+.hero .tile:is(:nth-of-type(3), :nth-of-type(4)) {
+  --x: 1%;
+  --y: 40%;
+  --w: 76px;
+}
+
+.hero .tile:is(:nth-of-type(5), :nth-of-type(6)) {
+  --x: 14%;
+  --y: 62%;
+  --w: 64px;
+}
+
+.hero .tile:is(:nth-of-type(7), :nth-of-type(8)) {
+  --x: 3%;
+  --y: 4%;
+  --w: 52px;
+}
+
+.hero .tile:is(:nth-of-type(1), :nth-of-type(6), :nth-of-type(7)) {
+  --r: -7deg;
+}
+
+.hero .tile:is(:nth-of-type(2), :nth-of-type(5), :nth-of-type(8)) {
+  --r: 7deg;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.board .column {
+  display: grid;
+  gap: 20px;
+}
+
+.figure {
+  color: var(--soft);
+}
+
+.figure b {
+  margin-right: 4px;
+  color: var(--ink);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--tint, var(--exo-tint));
+  color: var(--tone, var(--exo));
+}
+
+.sign .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.progress ul,
+.lines,
+.books ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress li button,
+.lines button {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+}
+
+.progress li button {
+  grid-template-columns: 34px minmax(0, 11fr) minmax(60px, 9fr) 5em;
+}
+
+.lines button {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+}
+
+:is(.progress li, .lines) button:hover {
+  background: var(--hover);
+}
+
+:is(.progress li, .lines) span:not(.sign, .icon) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.progress li, .lines) small {
+  color: var(--soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.lines + .action {
+  margin-top: 14px;
+}
+
+.reviews {
+  border-color: transparent;
+  background: var(--exo-tint);
+}
+
+.reviews h2 {
+  color: var(--exo);
+}
+
+.reviews > p {
+  margin: 0;
+}
+
+.reviews .sign {
+  background: var(--card);
+}
+
+.reviews .lines button:hover {
+  background: color-mix(in oklab, var(--card) 55%, transparent);
+}
+
+.books h2 {
+  margin: 40px 0 16px;
+  font-size: 25px;
+}
+
+.books ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 22px;
+}
+
+.volume {
+  position: relative;
+}
+
+.cover {
   display: flex;
   flex-direction: column;
-  gap: 26px;
-  padding: 32px clamp(20px, 4vw, 56px);
-  overflow-y: auto;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  height: 236px;
+  margin-bottom: 14px;
+  padding: 22px;
+  border: 0;
+  border-radius: 8px 24px 24px 8px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--tone) 26%, transparent) 10px, transparent 10px), var(--tint);
+  text-align: left;
+  transition: translate 0.15s;
+}
+
+.cover:not(:disabled):hover {
+  translate: 0 -4px;
+}
+
+.cover b {
+  padding-left: 8px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.cover > span:not(.icon) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-left: 8px;
+}
+
+.cover > span i {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+}
+
+.cover.add {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2px dashed color-mix(in oklab, var(--soft) 45%, transparent);
+  border-radius: 24px;
+  background: none;
+  color: var(--soft);
+}
+
+.cover.add b {
+  padding: 0;
+  font-size: 17px;
+}
+
+.cover.add .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.volume > p {
+  margin: 8px 0 0;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.volume .remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--soft);
+  opacity: 0;
+}
+
+.volume .remove .icon {
+  width: 16px;
+}
+
+.volume:is(:hover, :focus-within) .remove {
+  opacity: 1;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.plan > * {
+  width: 100%;
 }
 
 .plan > header {
@@ -546,90 +1100,91 @@ button {
   flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
-  gap: 12px 40px;
+  gap: 14px 40px;
+  padding-top: 14px;
 }
 
 .plan h1 {
-  margin: 0;
-  font-size: 46px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.015em;
+  margin: 0 0 6px;
+  font-size: 42px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
 .plan > header p {
-  max-width: 36em;
   margin: 0;
-  font-size: 17px;
+  color: var(--soft);
 }
 
-.shelf {
-  display: flex;
-  flex: none;
-  align-items: flex-end;
-  gap: 5px;
-  padding: 0 10px;
-  border-bottom: 13px solid var(--ink);
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
 }
 
-:root[data-theme="night"] .shelf {
-  border-color: var(--line);
-}
-
-.shelf button {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-width: 0;
-  padding: 16px 14px 13px 18px;
+.parts button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-content: start;
+  align-items: center;
+  padding: 20px;
   border: 0;
-  border-radius: 5px 5px 0 0;
-  background: var(--tab);
-  color: #fff;
+  border-radius: 24px;
+  background: var(--tint);
   text-align: left;
-  box-shadow:
-    inset 7px 0 0 rgb(255 255 255 / 0.14),
-    inset -7px 0 0 rgb(0 0 0 / 0.14);
   transition: translate 0.15s;
 }
 
-.shelf button:hover {
-  translate: 0 -8px;
+.parts button:hover {
+  translate: 0 -4px;
 }
 
-.shelf b {
-  align-self: flex-end;
-  writing-mode: vertical-rl;
-  font-size: 23px;
-  font-weight: 900;
-  line-height: 1.05;
+.parts > button > :is(.icon, b, span) {
+  grid-column: 1 / -1;
 }
 
-.shelf span {
-  font-size: 14px;
+.parts .icon {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 16px;
+  color: var(--tone);
+  font-size: 26px;
+}
+
+.parts b {
+  font-size: 19px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.parts :is(span:not(.icon), small) {
+  color: color-mix(in oklab, var(--ink) 78%, var(--tint));
+  font-size: 14px;
+}
+
+.parts .meter {
+  margin-top: 0;
+  background: color-mix(in oklab, var(--tone) 20%, var(--card));
 }
 
 .goals {
   display: grid;
-  flex: 1;
   grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
-  gap: 28px;
+  gap: 24px;
   align-items: start;
 }
 
-.goals h2 {
-  margin: 0 0 12px;
+.goals section > h2 {
+  margin: 0 0 14px;
   font-size: 25px;
-  font-weight: 900;
   line-height: 1.15;
 }
 
 .goal-list {
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--page);
+  display: grid;
+  gap: 6px;
 }
 
 .goal-list button {
@@ -637,53 +1192,44 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  width: 100%;
-  min-height: 50px;
-  padding: 6px 18px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
+  min-height: 52px;
+  padding: 6px 20px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--card);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
 }
 
 .goal-list button:hover {
-  background: var(--go-tint);
+  background: var(--hover);
 }
 
 .goal-list button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--page);
+  border-color: transparent;
+  background: color-mix(in oklab, var(--bright) 34%, var(--card));
 }
 
 .goal-list span {
+  color: var(--soft);
   font-size: 15px;
   font-weight: 400;
   white-space: nowrap;
 }
 
+.goal-list [aria-pressed="true"] span {
+  color: inherit;
+}
+
 .goal-card {
   display: flex;
   flex-direction: column;
-  padding: 22px 24px;
-  border-radius: 8px;
-  background: var(--page);
-}
-
-.goal-card h2 {
-  margin-bottom: 4px;
-}
-
-.goal-card > p {
-  margin: 0 0 12px;
-  color: var(--soft);
 }
 
 .goal-card .steps {
   max-height: 330px;
   padding: 0;
-  border-bottom: 1px solid var(--line);
 }
 
 .goal-card .action {
@@ -696,14 +1242,14 @@ button {
 dialog {
   padding: 0;
   border: 0;
-  border-radius: 10px;
-  background: var(--page);
+  border-radius: 26px;
+  background: var(--card);
   color: var(--ink);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.3);
 }
 
 dialog::backdrop {
-  background: rgb(10 25 20 / 0.45);
+  background: rgb(10 25 20 / 0.4);
 }
 
 .search {
@@ -720,7 +1266,7 @@ dialog::backdrop {
 .search form {
   display: flex;
   gap: 10px;
-  padding: 14px 16px 10px;
+  padding: 16px 18px 10px;
 }
 
 .search input {
@@ -737,23 +1283,23 @@ dialog::backdrop {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0 16px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 0 18px 14px;
+  border-bottom: 1px solid var(--edge);
 }
 
 .search .kinds button {
   height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 15px;
   background: none;
   font-size: 14px;
 }
 
 .search .kinds [aria-pressed="true"] {
-  border-color: var(--go);
-  background: var(--go);
-  color: var(--page);
+  border-color: transparent;
+  background: var(--bright);
+  color: var(--on-bright);
 }
 
 .search ol {
@@ -775,7 +1321,7 @@ dialog::backdrop {
 }
 
 .search li button:is(:hover, .on) {
-  background: var(--go-tint);
+  background: var(--hover);
 }
 
 .search .kind {
@@ -849,17 +1395,17 @@ mark {
   top: 12px;
   float: right;
   z-index: 1;
-  height: 34px;
-  margin: 12px 14px 0 0;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--page);
+  height: 36px;
+  margin: 14px 16px 0 0;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--card);
   font-size: 14px;
 }
 
 .sheet .inside {
-  padding: 24px 28px;
+  padding: 28px 32px;
 }
 
 /* The page styles, on a single column. */
@@ -881,7 +1427,7 @@ mark {
   gap: 10px;
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
 }
 
 .sheet .grades p {
@@ -903,7 +1449,7 @@ mark {
   margin: 8px 0 18px;
   padding: 22px 12px;
   overflow-x: auto;
-  border-radius: 6px;
+  border-radius: 16px;
   background: var(--math-tint);
   font-size: 26px;
   text-align: center;
@@ -954,9 +1500,9 @@ mark {
   position: fixed;
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--page);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--card);
   color: var(--ink);
   box-shadow: 0 10px 30px var(--shade);
 }
@@ -975,28 +1521,128 @@ mark {
 }
 
 .menu {
-  width: 320px;
+  width: 330px;
+  padding: 18px 20px;
 }
 
-.menu h3 {
-  margin: 12px 0 6px;
+:is(.menu, .inside) h3 {
+  margin: 20px 0 8px;
   font-size: 15px;
+  font-weight: 600;
 }
 
 .menu h3:first-child {
-  margin-top: 2px;
+  margin-top: 0;
 }
 
-.menu p {
-  margin: 6px 0 0;
+:is(.menu, .settings) p {
+  margin: 8px 0 0;
   color: var(--soft);
   font-size: 14px;
 }
 
-.menu .action {
-  margin: 4px 6px 0 0;
-  min-height: 34px;
-  padding: 0 14px;
+.inside h2 {
+  margin: 0 0 14px;
+  padding-right: 90px;
+  font-size: 25px;
+  line-height: 1.15;
+}
+
+.inside > p {
+  margin: 0 0 20px;
+  overflow-wrap: anywhere;
+}
+
+.settings .papers {
+  gap: 8px;
+}
+
+.settings footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--edge);
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--go);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.export .rows {
+  display: grid;
+  gap: 6px;
+}
+
+.export .rows label {
+  display: grid;
+  grid-template-columns: 20px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  padding: 12px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  cursor: pointer;
+}
+
+.export .rows label:has(input:checked) {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--bright) 34%, var(--card));
+}
+
+.export .rows b {
+  font-weight: 500;
+}
+
+.export .rows span {
+  overflow: hidden;
+  color: var(--soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.export .rows small {
+  grid-column: 2 / -1;
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.export .rows input:checked ~ :is(span, small) {
+  color: inherit;
+}
+
+.export select {
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.export input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--go);
+}
+
+.export .tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 22px;
+}
+
+.export .meter {
+  margin-bottom: 14px;
 }
 
 .toast {
@@ -1021,22 +1667,82 @@ mark {
 
 /* Small windows -------------------------------------------------------------------------------------------- */
 
-@media (max-width: 1240px) {
+@media (max-width: 1340px) {
   .top nav {
     display: none;
   }
 }
 
+@media (max-width: 1120px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero .tile:is(:nth-of-type(1), :nth-of-type(2), :nth-of-type(5), :nth-of-type(6)) {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) {
-  body {
+  body[data-view="book"] {
     grid-template: "top" auto "view" minmax(0, 1fr) / minmax(0, 1fr);
   }
 
-  #path {
+  #path,
+  .top .choice {
     display: none;
   }
 
-  .top .choice {
+  body:not([data-view="book"]) {
+    grid-template: "side" auto "view" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  #side {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  #side :is(h2, .shelf, .find kbd) {
+    display: none;
+  }
+
+  #side .items {
+    flex-direction: row;
+  }
+
+  #side :is(.item, .find) span:not(.icon) {
+    display: none;
+  }
+
+  #side .find {
+    order: 1;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+
+  #side footer {
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+
+  .hero {
+    min-height: 260px;
+  }
+
+  .hero .tile {
+    display: none;
+  }
+
+  .progress li button {
+    grid-template-columns: 34px minmax(0, 1fr) 5em;
+  }
+
+  .progress li .meter {
     display: none;
   }
 }

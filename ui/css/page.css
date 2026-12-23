@@ -19,11 +19,6 @@
   widows: 2;
 }
 
-.flow > .end-of-flow {
-  display: block;
-  height: 0;
-}
-
 .flow[data-show="1"] :is([data-depth="2"], [data-depth="3"]),
 .flow[data-show="2"] [data-depth="3"],
 .flow[data-maths="fluent"] .plain {
@@ -371,6 +366,7 @@ math .menv-cells-right > mtr > mtd {
   padding: 0 12px;
   font: 600 12px var(--sans);
   color: var(--soft);
+  break-inside: avoid;
   break-after: avoid;
 }
 

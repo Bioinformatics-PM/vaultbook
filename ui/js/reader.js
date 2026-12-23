@@ -3,6 +3,7 @@
 import { PAGE, fit, layout, pageHeight } from "./layout.js";
 import { pageCount, pageOf, settle } from "./flow.js";
 import { h } from "./dom.js";
+import { t } from "./i18n.js";
 
 export class Reader {
   /** `onturn` is told about every change of page, `onend(step)` about leaving a flow. */
@@ -17,8 +18,8 @@ export class Reader {
     this.right = h("div", { class: "running right" }, h("span"), h("span"));
     this.spread = h("div", { class: "spread" }, this.left, this.right);
     this.book = h("div", { class: "book" }, h("div", { class: "sheets" }), this.spread, tabs);
-    this.back = h("button", { class: "action", onclick: () => this.turn(-1) }, "Previous page");
-    this.next = h("button", { class: "action main", onclick: () => this.turn(1) }, "Next page");
+    this.back = h("button", { class: "action", onclick: () => this.turn(-1) }, t("Previous page"));
+    this.next = h("button", { class: "action main", onclick: () => this.turn(1) }, t("Next page"));
     this.where = h("span");
     this.stage = h("div", { class: "stage" }, this.book);
     this.el = h("div", {}, this.stage, h("div", { class: "turn" }, this.back, this.where, this.next));

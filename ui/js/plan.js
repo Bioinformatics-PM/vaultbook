@@ -1,54 +1,66 @@
-// The first screen: the parts of the book on a shelf, and a goal to choose.
+// The page of a book: its parts, and a goal to choose.
 
-import { count, duration, h } from "./dom.js";
+import { h, meter } from "./dom.js";
+import { count, duration, number, t } from "./i18n.js";
+import { partIcon } from "./icons.js";
+import { openExport } from "./export.js";
 import { step } from "./panel.js";
+
+export const minutesOf = (book, ids) => ids.reduce((sum, id) => sum + book.chapters[id].minutes[book.depth() - 1], 0);
+
+/** Ids of the chapters of a part, in reading order. */
+export const chaptersOf = (part) => part.sections.flatMap((s) => Array.from({ length: s.count }, (_, i) => s.first + i));
+
+export function partProgress(book, part) {
+  const ids = chaptersOf(book.parts[part]);
+  return { ids, total: ids.length, learned: ids.filter((id) => book.learned.has(id)).length };
+}
 
 export async function planView(app) {
   const { book } = app;
-  const depth = book.depth() - 1;
   const all = book.chapters.map((_, id) => id);
-  const minutesOf = (ids) => ids.reduce((sum, id) => sum + book.chapters[id].minutes[depth], 0);
-
-  const last = app.settings.place;
-  const lastId = last ? book.byTitle.get(last.chapter) : undefined;
+  const exercises = book.chapters.reduce((sum, c) => sum + c.exercises, 0);
+  const last = app.lastChapter();
   const header = h(
     "header",
     {},
-    h("h1", {}, `${words(book.parts.length)} part${book.parts.length > 1 ? "s" : ""}, one book`),
+    h("div", {}, h("h1", {}, book.title), h("p", {}, [count(all.length, "chapter"), count(exercises, "exercise"), duration(minutesOf(book, all))].join(" · "))),
     h(
-      "p",
-      {},
-      `${count(book.chapters.length, "chapter")}, ${count(book.chapters.reduce((s, c) => s + c.exercises, 0), "exercise")}, `,
-      `about ${duration(minutesOf(all))} of reading. Open any part, or pick a goal and the book works out the order.`,
+      "div",
+      { class: "actions" },
+      h("button", { class: "action", onclick: () => openExport(app) }, t("Save as PDF")),
+      last === undefined
+        ? h("button", { class: "action main", onclick: () => app.openChapter(0) }, t("Start at page 1"))
+        : h("button", { class: "action main", title: book.chapters[last].title, onclick: () => app.resume() }, t("Continue reading")),
     ),
-    lastId !== undefined &&
-      h("button", { class: "action main", onclick: () => app.openChapter(lastId, { block: last.block }) }, `Continue ${last.chapter}`),
   );
 
-  const partMinutes = book.parts.map((part) =>
-    minutesOf(part.sections.flatMap((s) => all.slice(s.first, s.first + s.count))),
-  );
-  const longest = Math.max(...partMinutes);
-  const shelf = h(
+  const parts = h(
     "div",
-    { class: "shelf" },
-    book.parts.map((part, i) =>
-      h(
+    { class: "parts" },
+    book.parts.map((part, i) => {
+      const { ids, total, learned } = partProgress(book, i);
+      return h(
         "button",
-        {
-          onclick: () => app.openPart(i),
-          style: `--tab:${part.color}; flex:${Math.max(partMinutes[i] / longest, 0.42)} 1 0; height:${196 + ((i * 37) % 5) * 10}px`,
-        },
+        { style: `--tab:${part.color}`, onclick: () => app.openPart(i) },
+        partIcon(part),
         h("b", {}, part.title),
-        h("span", {}, count(part.sections.reduce((s, x) => s + x.count, 0), "chapter"), h("br"), duration(partMinutes[i])),
-      ),
-    ),
+        h("span", {}, `${count(total, "chapter")}, ${duration(minutesOf(book, ids))}`),
+        meter(learned, total),
+        h("small", {}, t("{done} learned", { done: number(learned) })),
+      );
+    }),
   );
 
+  return h("div", { class: "plan page" }, header, parts, await goals(app));
+}
+
+async function goals(app) {
+  const { book } = app;
   const choices = [
     ...book.goals.map((g) => ({ label: g.label, goal: g.id })),
-    { label: "Everything, foundations first", goal: "all" },
-    { label: "Front to back", goal: null },
+    { label: t("Everything, foundations first"), goal: "all" },
+    { label: t("Front to back"), goal: null },
   ];
   const mine = app.goal;
   if (typeof mine === "number" && !choices.some((c) => c.goal === mine)) {
@@ -56,46 +68,29 @@ export async function planView(app) {
   }
   const paths = await Promise.all(choices.map((c) => app.pathTo(c.goal, c.label)));
   const list = h("div", { class: "goal-list" });
-  const card = h("div", { class: "goal-card" });
+  const card = h("div", { class: "goal-card card" });
 
-  const select = async (index) => {
+  const select = (index) => {
     [...list.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
     const path = paths[index];
     const left = path.steps.filter((id) => !book.learned.has(id));
-    const steps = h("ol", { class: "steps" }, left.slice(0, 400).map((id) => step(app, id)));
     card.replaceChildren(
       h("h2", {}, path.label),
-      h("p", {}, left.length > 0 ? "Tick what you already know: what it relied on leaves the path too." : "You have learned all of it."),
-      steps,
-      h("button", { class: "action main", onclick: () => app.follow(path) }, left.length > 0 ? "Start this path" : "Open the book"),
+      h("p", {}, left.length > 0 ? t("Tick what you already know: what it relied on leaves the path too.") : t("You have learned all of it.")),
+      h("ol", { class: "steps" }, left.slice(0, 400).map((id) => step(app, id))),
+      h("button", { class: "action main", onclick: () => app.follow(path) }, left.length > 0 ? t("Start this path") : t("Open the book")),
     );
   };
   paths.forEach((path, i) => {
     const left = path.steps.filter((id) => !book.learned.has(id));
-    list.append(
-      h(
-        "button",
-        { onclick: () => select(i), "aria-pressed": "false" },
-        path.label,
-        h("span", {}, `${count(left.length, "chapter")}, ${duration(minutesOf(left))}`),
-      ),
-    );
+    // Ticking a chapter redraws the page: stay on the same goal.
+    const pick = () => {
+      app.planned = choices[i].goal;
+      select(i);
+    };
+    list.append(h("button", { onclick: pick }, path.label, h("span", {}, `${count(left.length, "chapter")}, ${duration(minutesOf(book, left))}`)));
   });
   const wanted = app.planned !== undefined ? app.planned : app.settings.goal === undefined ? choices[0].goal : mine;
-  const current = Math.max(0, choices.findIndex((c) => c.goal === wanted));
-  select(current);
-  // Ticking a chapter redraws the plan: stay on the same goal.
-  list.addEventListener("click", () => {
-    app.planned = choices[[...list.children].findIndex((b) => b.getAttribute("aria-pressed") === "true")]?.goal;
-  });
-
-  return h(
-    "div",
-    { class: "plan" },
-    header,
-    shelf,
-    h("div", { class: "goals" }, h("section", {}, h("h2", {}, "What do you want to be able to do?"), list), card),
-  );
+  select(Math.max(0, choices.findIndex((c) => c.goal === wanted)));
+  return h("div", { class: "goals" }, h("section", {}, h("h2", {}, t("What do you want to be able to do?")), list), card);
 }
-
-const words = (n) => ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][n] ?? String(n);

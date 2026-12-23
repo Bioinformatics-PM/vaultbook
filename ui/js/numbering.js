@@ -3,10 +3,10 @@
 // the page, while the reader is idle. Counts are kept: the work is done once per layout. Until it is
 // finished, missing counts are estimated and the numbers that depend on them are shown with "~".
 
-import { call } from "./backend.js";
 import { chapterFlow, pageCount, settle } from "./flow.js";
 import { layoutKey } from "./layout.js";
 import { $ } from "./dom.js";
+import { number } from "./i18n.js";
 
 const BATCH = 20;
 const IDLE = 700;
@@ -26,23 +26,38 @@ export class Numbering {
     const key = layoutKey();
     if (key === this.key) return;
     this.key = key;
-    const counts = await call("pages", { layout: key });
+    const counts = await this.book.call("pages", { layout: key });
     if (key !== this.key) return;
     this.counts = counts;
     this.update();
     this.measure(key);
   }
 
+  /** Stops measuring: the book is closed. */
+  stop() {
+    this.key = null;
+  }
+
   /** The reader is doing something: wait before using the processor. */
   pause() {
-    this.busyUntil = performance.now() + IDLE;
+    this.busyUntil = Math.max(this.busyUntil, performance.now() + IDLE);
+  }
+
+  /** Stops until `resume`. Resolves when the chapter being measured is done. */
+  async hold() {
+    this.busyUntil = Infinity;
+    await this.work;
+  }
+
+  resume() {
+    this.busyUntil = 0;
   }
 
   set(id, pages) {
     if (this.counts[id] === pages) return;
     this.counts[id] = pages;
     this.update();
-    call("save_pages", { layout: this.key, counts: [[id, pages]] });
+    this.book.call("save_pages", { layout: this.key, counts: [[id, pages]] });
   }
 
   get missing() {
@@ -60,7 +75,7 @@ export class Numbering {
 
   /** Page number as printed, with "~" as long as it can still move. */
   label(id, page = 0) {
-    return `${id > this.exactUpTo ? "~" : ""}${(this.first(id) + page).toLocaleString("en")}`;
+    return `${id > this.exactUpTo ? "~" : ""}${number(this.first(id) + page)}`;
   }
 
   /** Chapter and page behind a page number. */
@@ -87,21 +102,26 @@ export class Numbering {
     this.onchange();
   }
 
+  /** Pages of a chapter, laid out in the hidden page. */
+  async pagesOf(id) {
+    const flow = chapterFlow(this.book, id, await this.book.call("chapter", { id }));
+    $("press").replaceChildren(flow);
+    await settle(flow);
+    return pageCount(flow);
+  }
+
   async measure(key) {
-    const press = $("press");
     let batch = [];
     const save = async () => {
-      if (batch.length > 0) await call("save_pages", { layout: key, counts: batch });
+      if (batch.length > 0) await this.book.call("save_pages", { layout: key, counts: batch });
       batch = [];
     };
     for (let id = 0; id < this.counts.length; id++) {
       if (this.counts[id] !== null) continue;
       await quiet(this);
       if (key !== this.key) break;
-      const flow = chapterFlow(this.book, id, await call("chapter", { id }));
-      press.replaceChildren(flow);
-      await settle(flow);
-      const pages = pageCount(flow);
+      this.work = this.pagesOf(id);
+      const pages = await this.work;
       if (key !== this.key) break;
       this.counts[id] = pages;
       batch.push([id, pages]);
@@ -110,7 +130,7 @@ export class Numbering {
         await save();
       }
     }
-    press.replaceChildren();
+    if (key === this.key) $("press").replaceChildren();
     await save();
     if (key === this.key) this.update();
   }
@@ -121,6 +141,6 @@ async function quiet(numbering) {
   do {
     await new Promise((resolve) => (window.requestIdleCallback ?? setTimeout)(resolve, { timeout: 300 }));
     const wait = numbering.busyUntil - performance.now();
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, Math.min(wait, IDLE)));
   } while (performance.now() < numbering.busyUntil);
 }

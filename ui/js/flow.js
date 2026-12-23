@@ -2,7 +2,8 @@
 // The text flows in CSS columns of fixed height: each column is a page.
 
 import { COLUMN, DEPTHS, PAGE, applyLayout, pageHeight } from "./layout.js";
-import { count, duration, h } from "./dom.js";
+import { h } from "./dom.js";
+import { count, duration, t } from "./i18n.js";
 
 /**
  * A chapter as one long flow.
@@ -11,11 +12,12 @@ import { count, duration, h } from "./dom.js";
  */
 export function chapterFlow(book, id, content) {
   const chapter = book.chapters[id];
-  const flow = h("article", { class: "flow", html: content.html });
+  const flow = h("article", { class: "flow", lang: book.language, html: content.html });
+  for (const button of flow.querySelectorAll(".show, .copy")) button.textContent = t(button.textContent);
   const facts = [
     duration(chapter.minutes[book.depth() - 1]),
     chapter.exercises > 0 && count(chapter.exercises, "exercise"),
-    `Stage ${chapter.stage}`,
+    t("Stage {n}", { n: chapter.stage }),
   ];
   const opener = h(
     "header",
@@ -23,17 +25,17 @@ export function chapterFlow(book, id, content) {
     h("div", { class: "number" }, String(chapter.number)),
     h("h1", {}, chapter.title),
     h("p", { class: "facts" }, facts.filter(Boolean).join(" · ")),
-    chapter.objective && h("p", { html: `You will be able to ${chapter.objective}` }),
+    chapter.objective && h("p", { html: t("You will be able to {objective}", { objective: chapter.objective }) }),
   );
   const lead = flow.querySelector(":scope > .lead");
   if (chapter.needs.length > 0) {
     const links = chapter.needs.flatMap((need) => [link(book, need), " "]);
-    const needs = h("p", { class: "needs" }, h("b", {}, "You need"), ...links);
+    const needs = h("p", { class: "needs" }, h("b", {}, t("You need")), ...links);
     if (lead) lead.after(needs);
     else flow.prepend(needs);
   }
   flow.prepend(opener);
-  flow.append(ending(book, content), h("i", { class: "end-of-flow" }));
+  flow.append(ending(book, content));
   applyLayout(flow);
   return flow;
 }
@@ -48,12 +50,12 @@ function ending(book, content) {
   return h(
     "footer",
     { class: "ending" },
-    leads.length > 0 && h("p", {}, "This chapter leads to ", ...leads, "."),
+    leads.length > 0 && h("p", {}, t("This chapter leads to"), " ", ...leads, "."),
     h(
       "div",
       { class: "actions" },
-      h("button", { class: "action main", "data-do": "learned" }, "I have learned this"),
-      h("button", { class: "action", "data-do": "goal" }, "Make it my goal"),
+      h("button", { class: "action main", "data-do": "learned" }, t("I have learned this")),
+      h("button", { class: "action", "data-do": "goal" }, t("Make it my goal")),
     ),
   );
 }
@@ -98,10 +100,10 @@ export function contentsFlow(book, partId) {
     { class: "opener" },
     h("div", { class: "number" }, String(partId + 1)),
     h("h1", {}, part.title),
-    h("p", { class: "facts" }, `${count(chapters, "chapter")} · ${duration(minutes)} (${DEPTHS[book.depth() - 1]})`),
+    h("p", { class: "facts" }, `${count(chapters, "chapter")} · ${duration(minutes)} (${t(DEPTHS[book.depth() - 1])})`),
   );
   const intro = part.intro && h("div", { class: "box lead", html: `<p>${part.intro}</p>` });
-  const flow = h("article", { class: "flow contents" }, opener, intro, ...sections, h("i", { class: "end-of-flow" }));
+  const flow = h("article", { class: "flow contents" }, opener, intro, ...sections);
   applyLayout(flow);
   return flow;
 }
@@ -139,12 +141,12 @@ function roomFor(el) {
 const loaded = (image) => image.decode().catch(() => {});
 
 export function pageCount(flow) {
-  return pageOf(flow, flow.lastElementChild) + 1;
+  return pageOf(flow, flow.lastElementChild, -1) + 1;
 }
 
-/** Page, from 0, on which an element starts. */
-export function pageOf(flow, el) {
-  const box = el.getClientRects()[0];
+/** Page, from 0, on which an element starts, or ends with -1 for `piece`: there is one piece per page. */
+export function pageOf(flow, el, piece = 0) {
+  const box = [...el.getClientRects()].at(piece);
   if (!box) return 0;
   const scale = flow.getBoundingClientRect().width / flow.offsetWidth || 1;
   return Math.max(0, Math.floor((box.left - flow.getBoundingClientRect().left) / scale / PAGE + 0.02));

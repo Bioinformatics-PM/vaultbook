@@ -1,0 +1,125 @@
+/* The pages of a PDF, filled by js/export.js. The rest of the window does not print. */
+
+#print {
+  display: none;
+}
+
+@media print {
+  :root {
+    color-scheme: light !important;
+  }
+
+  html,
+  body {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+
+  body > :not(#print) {
+    display: none !important;
+  }
+
+  body > #print {
+    --page-height: 820px;
+    display: block !important;
+    color: var(--ink);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  #print .flow {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0 20px;
+    columns: auto;
+    /* One block wider than the page, and the whole book would be printed smaller. */
+    overflow-x: clip;
+    break-before: page;
+  }
+
+  #print > .flow:first-child {
+    break-before: auto;
+  }
+
+  /* Printed tables would repeat their head on each page, and the text would not fall as it was measured. */
+  #print thead {
+    display: table-row-group;
+  }
+
+  /* Opens an explanation on screen. */
+  #print .formula::after {
+    display: none;
+  }
+
+  #print figure :is(img, svg) {
+    filter: none;
+    mix-blend-mode: normal;
+  }
+}
+
+.flow .solutions .answer {
+  margin-bottom: 1em;
+  font-size: 0.94em;
+}
+
+.flow.listing h1 {
+  margin: 0 0 0.6em;
+  font-size: 2.2em;
+}
+
+.flow.listing h2 {
+  color: var(--part);
+}
+
+.cover-page {
+  --paper: color-mix(in oklab, var(--part) 14%, white);
+  page: cover;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: 600px;
+  height: 820px;
+  padding: 54px;
+  background: var(--paper);
+  color: #17231e;
+  font: 500 17px/1.4 var(--ui);
+}
+
+.cover-page h1 {
+  margin: 4px 0 14px;
+  font-size: 58px;
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.cover-page p {
+  margin: 0;
+}
+
+.cover-page .tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 104px);
+  gap: 16px;
+  margin-bottom: auto;
+}
+
+.cover-page .tiles i {
+  display: grid;
+  place-items: center;
+  height: 104px;
+  border-radius: 28px;
+  background: var(--tab);
+  color: #fff;
+  font: 600 40px var(--ui);
+}
+
+.cover-page .tiles .icon {
+  width: 44px;
+  height: 44px;
+}
