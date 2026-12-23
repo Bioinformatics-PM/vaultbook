@@ -19,6 +19,8 @@ pub fn render(tex: &str, display: bool) -> String {
         return html;
     }
     take_spaces_out_of_scripts(&mut html);
+    // The renderer escapes its own hard spaces, which would then show as "&nbsp;".
+    html = html.replace("&amp;nbsp;", "\u{a0}");
     // The micro sign has no italic form: use the Greek letter.
     html = html.replace("<mi>\u{b5}</mi>", "<mi>\u{3bc}</mi>");
     // The renderer writes accents as plain letters: a bar would not stretch over what it covers.
@@ -291,6 +293,7 @@ mod tests {
         assert!(render(r"-\log_{10} p", false).contains("/><msub><mi>log</mi><mrow><mn>10</mn></mrow></msub>"));
         assert!(render(r"x \sin_a^2 y", false).contains("/><msubsup><mi>sin</mi>"));
         assert!(render(r"\mu", false).contains("<mi>\u{3bc}</mi>"));
+        assert!(render(r"1\ \mu\mathrm{m}^3", false).contains("<mn>1</mn><mtext>\u{a0}</mtext>"));
         let nested = render(r"\overline{\hat p + \hat q}", false);
         assert!(nested.contains(hat), "{nested}");
         assert_eq!(nested.matches("<mover accent=\"true\">").count(), 3, "{nested}");
