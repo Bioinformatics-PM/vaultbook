@@ -11,5 +11,6 @@ pub mod math;
 pub mod note;
 pub mod path;
 pub mod render;
+pub mod search;
 pub mod source;
 pub mod store;
