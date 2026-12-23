@@ -49,9 +49,9 @@
     display: table-row-group;
   }
 
-  /* Opens an explanation on screen. */
-  #print .formula::after {
-    display: none;
+  /* The question mark that opens an explanation on screen. */
+  #print .eq::after {
+    display: none !important;
   }
 
   #print figure :is(img, svg) {

@@ -15,6 +15,9 @@ import { showSheet } from "./sheets.js";
 const SHEET = `@page { size: 600px 820px; margin: 62px 34px 50px; }
 @page cover { margin: 0; }`;
 
+/** Chromium, so WebView2 on Windows, prints the pages as they were measured. Others cut them their own way. */
+const EXACT = navigator.userAgent.includes("Chrome/");
+
 /** Chapters in one file. The web view takes up to 2.5 GB of memory to write that many. */
 const VOLUME = 150;
 
@@ -283,7 +286,7 @@ function contents(book, groups, starts, front) {
       "ol",
       {},
       group.ids.map((id) =>
-        h("li", {}, h("a", { href: `#c${id}` }, h("span", {}, book.chapters[id].title), h("i", { class: "dots" }), h("span", { class: "folio" }, number(front + starts.get(id))))),
+        h("li", {}, h("a", { href: `#c${id}` }, h("span", {}, book.chapters[id].title), EXACT && h("i", { class: "dots" }), EXACT && h("span", { class: "folio" }, number(front + starts.get(id))))),
       ),
     ),
   ]);

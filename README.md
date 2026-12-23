@@ -38,7 +38,7 @@ Download the file for your system from the [releases](https://github.com/Bioinfo
 
 ## Save as PDF
 
-On Windows the program writes the file itself. On Linux and macOS it opens the print window of the system: choose "Save as PDF" there. A book of more than 150 chapters is saved as several files, one per part when parts are small enough, because the web view would need too much memory for a single one.
+On Windows the program writes the file itself. On Linux and macOS it opens the print window of the system: choose "Save as PDF" or "Print to file" there. The system then cuts the pages its own way, so the contents page has links but no page numbers. A book of more than 150 chapters is saved as several files, one per part when parts are small enough, because the web view would need too much memory for a single one.
 
 ## Read your own vault
 
