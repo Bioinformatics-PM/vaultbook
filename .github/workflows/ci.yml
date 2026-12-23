@@ -85,6 +85,11 @@ jobs:
       # The other systems have no web view that can be driven from outside.
       - if: runner.os == 'Windows'
         run: |
+          foreach ($hive in 'HKCU', 'HKLM') {
+            $key = "${hive}:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $key -Force | Out-Null
+            Set-ItemProperty $key vaultbook.exe '--remote-debugging-port=9222'
+          }
           npm ci --prefix tests
           node tests/desktop.mjs target/release/vaultbook.exe screenshots
         working-directory: vaultbook

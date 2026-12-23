@@ -2,6 +2,8 @@
 // PDF be written without a window that asks where.
 //
 //   node tests/desktop.mjs target/release/vaultbook.exe screenshots
+//
+// The web view must listen on port 9222: see `AdditionalBrowserArguments` in .github/workflows/ci.yml.
 
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -16,10 +18,7 @@ const folder = mkdtempSync(join(tmpdir(), "vaultbook-"));
 const file = join(folder, "saved.pdf");
 mkdirSync(pictures, { recursive: true });
 
-const app = spawn(program, {
-  stdio: "inherit",
-  env: { ...process.env, VAULTBOOK_PDF: file, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
-});
+const app = spawn(program, { stdio: "inherit", env: { ...process.env, VAULTBOOK_PDF: file } });
 app.on("exit", (code) => code && process.exit(code));
 
 async function connect() {
@@ -44,7 +43,7 @@ async function connect() {
 /** What the screen and the system say when the window cannot be driven. */
 function report() {
   const script = `
-    Get-CimInstance Win32_Process -Filter "Name='vaultbook.exe' or Name='msedgewebview2.exe'" | Select-Object ProcessId, CommandLine | Format-List | Out-String -Width 1000
+    Get-CimInstance Win32_Process -Filter "Name='vaultbook.exe' or (Name='msedgewebview2.exe' and not CommandLine like '%--type=%')" | Select-Object ProcessId, CommandLine | Format-List | Out-String -Width 1000
     Get-Process vaultbook -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle, Responding, CPU | Format-List
     Get-NetTCPConnection -State Listen -LocalPort ${PORT} -ErrorAction SilentlyContinue | Format-List LocalAddress, OwningProcess
     Get-ChildItem -Recurse -Depth 1 "$env:APPDATA\\io.github.bioinformatics-pm.vaultbook", "$env:LOCALAPPDATA\\io.github.bioinformatics-pm.vaultbook" | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 300
@@ -72,14 +71,31 @@ try {
   page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
   const picture = (name) => page.screenshot({ path: join(pictures, `${name}.png`) });
 
+  /** Nothing sticks out of the window, and the letters are those of the program. */
+  const wellSet = async (...fonts) => {
+    const seen = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return {
+        size: [innerWidth, innerHeight],
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        fonts: [...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replaceAll('"', "")))],
+      };
+    });
+    console.log(`     ${JSON.stringify(seen)}`);
+    assert.ok(seen.overflow <= 0, "the page is wider than the window");
+    for (const font of fonts) assert.ok(seen.fonts.includes(font), `${font} is missing`);
+  };
+
   await step("the dashboard opens", async () => {
     await page.waitForFunction(() => vaultbook.reader && document.querySelector(".board"));
     await picture("dashboard");
+    await wellSet("Figtree");
   });
   await step("a chapter opens", async () => {
     await page.evaluate(() => vaultbook.openChapter(vaultbook.book.byTitle.get("P-Value")));
     await page.locator(".spread .opener h1", { hasText: "P-Value" }).waitFor();
     await picture("chapter");
+    await wellSet("Figtree", "Source Serif 4", "STIX Two Math");
   });
   const save = async (name) => {
     await page.click(".sheet button:has-text('Make the PDF'), .sheet button:has-text('Créer le PDF')");
