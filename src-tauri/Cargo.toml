@@ -1,0 +1,24 @@
+[package]
+name = "vaultbook"
+description = "Reads an Obsidian vault as a book"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+anyhow.workspace = true
+tauri-build = "2"
+vaultbook-core.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+tauri = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+vaultbook-core.workspace = true
+
+[lints]
+workspace = true

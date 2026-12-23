@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/devserver"]
+members = ["crates/core", "crates/devserver", "src-tauri"]
+# The app needs the notes of its built-in book and the web view of the system: build it with `-p vaultbook`.
+default-members = ["crates/core", "crates/devserver"]
 
 [workspace.package]
 version = "0.1.0"
