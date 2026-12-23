@@ -1,0 +1,19 @@
+title = "Bread, the book"
+exclude = ["90-Sources"]
+
+[[parts]]
+folder = "01-Ingredients"
+color = "#96480f"
+
+[[parts]]
+folder = "02-Baking"
+tab = "Oven"
+color = "#1b6b45"
+
+[depth]
+essentials = ["Definition", "Watch out"]
+deep = ["Going further"]
+
+[[goals]]
+label = "Bake a loaf"
+chapter = "Fermentation"
