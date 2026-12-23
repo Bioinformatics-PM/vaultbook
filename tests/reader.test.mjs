@@ -183,8 +183,17 @@ test("every sentence has its French", async () => {
 
 test("a PDF has the pages its contents announce", async () => {
   await page.click("#side button:has-text('Save as PDF')");
-  await page.locator(".export .rows label", { hasText: "The whole book" }).waitFor();
-  await page.click(".sheet .close");
+  await page.click(".export .rows label:has-text('The whole book')");
+  await page.click(".export .choice button:has-text('Deep')");
+  await page.click(".export .tick");
+  assert.ok(await page.isChecked(".export .rows label:has-text('The whole book') input"));
+  assert.equal(await page.isChecked(".export .tick input"), false);
+  await page.click(".export button:has-text('Make the PDF')");
+  await expectText(page.locator(".sheet h2"), "One step left");
+  await page.waitForFunction(() => document.querySelectorAll("#print .flow").length === 4);
+  assert.equal(await page.locator("#print .solutions").count(), 0);
+  await page.click(".sheet button:has-text('Done')");
+  assert.equal(await page.locator("#print > *").count(), 0, "nothing is left behind");
   const { pages, contents } = await page.evaluate(async () => {
     const { layOut } = await import("/js/export.js");
     const { book } = vaultbook;

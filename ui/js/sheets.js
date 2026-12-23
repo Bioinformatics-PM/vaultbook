@@ -10,7 +10,10 @@ export function showSheet(content, wide = false) {
   const dialog = $("sheet");
   dialog.classList.toggle("wide", wide);
   dialog.replaceChildren(h("button", { class: "close", onclick: () => dialog.close() }, t("Close")), content);
-  dialog.onclick = (event) => event.target === dialog && dialog.close();
+  // Returning false here would cancel every click inside.
+  dialog.onclick = (event) => {
+    if (event.target === dialog) dialog.close();
+  };
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }

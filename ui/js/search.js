@@ -79,7 +79,10 @@ export function openSearch(app) {
     at = (at + step + hits.length) % hits.length;
     mark();
   });
-  dialog.onclick = (event) => event.target === dialog && dialog.close();
+  // Returning false here would cancel every click inside.
+  dialog.onclick = (event) => {
+    if (event.target === dialog) dialog.close();
+  };
   dialog.replaceChildren(form, filters, list);
   dialog.showModal();
   input.focus();
