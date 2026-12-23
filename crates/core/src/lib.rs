@@ -12,3 +12,4 @@ pub mod note;
 pub mod path;
 pub mod render;
 pub mod source;
+pub mod store;
