@@ -71,6 +71,8 @@ The app needs the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites
 
 **How pages are numbered.** Only the web view knows where a page breaks. So a page always has the same size, and the whole book is scaled to the window. Each chapter is laid out once in a hidden copy while the reader is idle, and its number of pages is kept. Until all are counted, estimated numbers are marked with `~`.
 
-## Fonts and libraries
+## License
 
-[Source Serif, Source Sans and Source Code](https://github.com/adobe-fonts), [STIX Two Math](https://github.com/stipub/stixfonts) (SIL Open Font License) and [Mermaid](https://github.com/mermaid-js/mermaid) (MIT) are included, with their licenses next to them.
+The program: [MIT](LICENSE). Its built-in book: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code snippets MIT, by [bioinformatics-knowledge](https://github.com/Bioinformatics-PM/bioinformatics-knowledge).
+
+Included with their licenses next to them: [Source Serif, Source Sans and Source Code](https://github.com/adobe-fonts), [STIX Two Math](https://github.com/stipub/stixfonts) (SIL Open Font License) and [Mermaid](https://github.com/mermaid-js/mermaid) (MIT).

@@ -9,6 +9,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
 repository = "https://github.com/Bioinformatics-PM/vaultbook"
+license = "MIT"
 publish = false
 
 [workspace.dependencies]
