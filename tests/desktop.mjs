@@ -87,7 +87,7 @@ try {
   };
 
   await step("the dashboard opens", async () => {
-    await page.waitForFunction(() => vaultbook.reader && document.querySelector(".board"));
+    await page.waitForFunction(() => window.vaultbook?.reader && document.querySelector(".board"));
     await picture("dashboard");
     await wellSet("Figtree");
   });
