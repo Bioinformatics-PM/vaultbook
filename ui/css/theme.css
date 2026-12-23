@@ -1,0 +1,78 @@
+/* Paper, ink and the colour of each kind of box. */
+:root {
+  --serif: "Source Serif 4", "STIX Two Math", Georgia, serif;
+  --sans: "Source Sans 3", "STIX Two Math", "Segoe UI", sans-serif;
+  --mono: "Source Code Pro", "STIX Two Math", Consolas, monospace;
+
+  --page: #fcfdfc;
+  --ink: #17231e;
+  --soft: #53635b;
+  --line: #cdd8d2;
+  --desk: #b9cac1;
+  --panel: #eef3f0;
+  --go: #1b6b45;
+  --go-tint: #e0efe6;
+  --math: #2450a8;
+  --math-tint: #e3eaf8;
+  --warn: #8f4708;
+  --warn-tint: #fbe9d3;
+  --tip: #0d6470;
+  --tip-tint: #daeff1;
+  --exo: #6b3aa8;
+  --exo-tint: #eee6f8;
+  --code: #eef2f0;
+  --mark: #ffe58a;
+  --shade: rgb(10 25 20 / 0.3);
+
+  /* The colour of the open part, readable on the current paper. */
+  --part: #1b6b45;
+  --accent: var(--part);
+  --accent-tint: color-mix(in oklab, var(--accent) 13%, var(--page));
+  color-scheme: light;
+}
+
+:root[data-theme="sepia"] {
+  --page: #f7edd9;
+  --ink: #33271a;
+  --soft: #6a5a45;
+  --line: #d9c8a8;
+  --desk: #c9b692;
+  --panel: #efe2c8;
+  --go: #2b6340;
+  --go-tint: #e3e6c8;
+  --math: #2f4f8f;
+  --math-tint: #e2e0d6;
+  --warn: #8a4208;
+  --warn-tint: #f3d7ae;
+  --tip: #1d5f66;
+  --tip-tint: #d9e4d5;
+  --exo: #6a3c93;
+  --exo-tint: #eadcd9;
+  --code: #eee0c4;
+  --mark: #f2cf6b;
+  --accent: color-mix(in oklab, var(--part) 88%, #33271a);
+}
+
+:root[data-theme="night"] {
+  --page: #17201d;
+  --ink: #dfe8e3;
+  --soft: #9db0a7;
+  --line: #33423c;
+  --desk: #0b110f;
+  --panel: #121a17;
+  --go: #7ecfa2;
+  --go-tint: #1d3529;
+  --math: #9dbcff;
+  --math-tint: #1e2c4a;
+  --warn: #f2b26b;
+  --warn-tint: #3b2a15;
+  --tip: #7dd0d8;
+  --tip-tint: #15343a;
+  --exo: #cba9f5;
+  --exo-tint: #2f2342;
+  --code: #0f1614;
+  --mark: #6b5713;
+  --shade: rgb(0 0 0 / 0.55);
+  --accent: color-mix(in oklab, var(--part) 45%, white);
+  color-scheme: dark;
+}
